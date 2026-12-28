@@ -8,6 +8,7 @@ import {
   Flame,
   HardHat,
   PencilLine,
+  Presentation,
   Save,
   Search,
   ShieldCheck,
@@ -39,6 +40,7 @@ interface LiveDashboardViewProps {
   onLoadSamples: () => Promise<void>;
   loadingSamples: boolean;
   onOpenDemoVideo: () => void;
+  onOpenPptDeck: () => void;
   hasSavedDraft?: boolean;
 }
 
@@ -52,6 +54,7 @@ export function LiveDashboardView({
   onLoadSamples,
   loadingSamples,
   onOpenDemoVideo,
+  onOpenPptDeck,
   hasSavedDraft = false,
 }: LiveDashboardViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -146,6 +149,14 @@ export function LiveDashboardView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={onOpenPptDeck}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Presentation className="w-4 h-4 text-[#0052CC]" />
+            PPT Deck
+          </button>
           <button
             type="button"
             onClick={onOpenDemoVideo}

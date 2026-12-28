@@ -30,6 +30,7 @@ import { ClosePermitModal } from '@/src/components/ClosePermitModal';
 import { EditPermitModal } from '@/src/components/EditPermitModal';
 import { OfflineIndicator } from '@/src/components/OfflineIndicator';
 import { DemoVideoModal } from '@/src/components/DemoVideoModal';
+import { PptPresentationModal } from '@/src/components/PptPresentationModal';
 import { PermitSmsModal } from '@/src/components/PermitSmsModal';
 import { BritanniaLoginView } from '@/src/components/BritanniaLoginView';
 import {
@@ -57,6 +58,7 @@ export default function App() {
     justIssued: boolean;
   } | null>(null);
   const [demoVideoOpen, setDemoVideoOpen] = useState(false);
+  const [pptDeckOpen, setPptDeckOpen] = useState(false);
   const [loadingSamples, setLoadingSamples] = useState(false);
   const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(() => Boolean(loadPermitDraft()));
   const [pendingApproveId, setPendingApproveId] = useState<string | null>(() => {
@@ -285,6 +287,7 @@ export default function App() {
             onLoadSamples={handleLoadSamples}
             loadingSamples={loadingSamples}
             onOpenDemoVideo={() => setDemoVideoOpen(true)}
+            onOpenPptDeck={() => setPptDeckOpen(true)}
             hasSavedDraft={hasSavedDraft}
           />
         )}
@@ -399,6 +402,12 @@ export default function App() {
       <DemoVideoModal
         open={demoVideoOpen}
         onClose={() => setDemoVideoOpen(false)}
+      />
+
+      {/* Downloadable PowerPoint Presentation Deck Modal */}
+      <PptPresentationModal
+        open={pptDeckOpen}
+        onClose={() => setPptDeckOpen(false)}
       />
 
       {/* Send Permit Details via SMS / WhatsApp Modal */}
