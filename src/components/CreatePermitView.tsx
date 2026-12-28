@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
 import {
   AlertCircle,
   Check,
   CheckSquare,
   Flame,
   HardHat,
-  LogIn,
   Plus,
   RotateCcw,
   Save,
@@ -50,8 +48,6 @@ import {
 import { PermitType, ShiftCode, type PreparedPhoto } from '@/src/types/ptw';
 
 interface CreatePermitViewProps {
-  user: User | null;
-  onSignIn: () => Promise<void>;
   onCreated: (permitNumber: string, smsSummary?: SmsPermitSummary, pdfData?: PdfPermitData) => void;
   onCancel: () => void;
   onDraftSaved?: (message: string) => void;
@@ -66,8 +62,6 @@ const PERMIT_ICONS: Record<PermitType, typeof HardHat> = {
 };
 
 export function CreatePermitView({
-  user,
-  onSignIn,
   onCreated,
   onCancel,
   onDraftSaved,
@@ -82,7 +76,7 @@ export function CreatePermitView({
   const [selectedSubArea, setSelectedSubArea] = useState<string>('');
   const [machineNumber, setMachineNumber] = useState<string>('');
   const [workDescription, setWorkDescription] = useState<string>('');
-  const [issuerName, setIssuerName] = useState<string>(user?.displayName || '');
+  const [issuerName, setIssuerName] = useState<string>('');
   const [issuingDepartment, setIssuingDepartment] = useState<string>('');
   const [receiverName, setReceiverName] = useState<string>('');
   const [receiverContractor, setReceiverContractor] = useState<string>('');
@@ -148,12 +142,6 @@ export function CreatePermitView({
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (user?.displayName && !issuerName) {
-      setIssuerName(user.displayName);
-    }
-  }, [user, issuerName]);
 
   const activeConfig = PERMIT_TYPES[permitType];
   const checkedStandardCount = activeConfig.ppeItems.filter((item) => checkedPpe[item.id]).length;
@@ -371,11 +359,6 @@ export function CreatePermitView({
     event.preventDefault();
     setFormError(null);
 
-    if (!user) {
-      setFormError('Please sign in with your Google account before issuing a permit.');
-      return;
-    }
-
     if (!validate() || !lotoPhoto || !areaPhoto) {
       setFormError('Please complete all highlighted required fields and evidence photos.');
       return;
@@ -389,7 +372,7 @@ export function CreatePermitView({
 
   async function handleConfirmIssue() {
     setFormError(null);
-    if (!user || !lotoPhoto || !areaPhoto) {
+    if (!lotoPhoto || !areaPhoto) {
       setReviewData(null);
       return;
     }
@@ -528,7 +511,7 @@ export function CreatePermitView({
     setSelectedSubArea('');
     setMachineNumber('');
     setWorkDescription('');
-    setIssuerName(user?.displayName || '');
+    setIssuerName('');
     setIssuingDepartment('');
     setReceiverName('');
     setReceiverContractor('');
@@ -600,30 +583,6 @@ export function CreatePermitView({
               Clear Draft
             </button>
           )}
-        </div>
-      )}
-
-      {!user && (
-        <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-amber-950">
-                Sign in required to issue permits
-              </p>
-              <p className="text-xs text-amber-800 mt-0.5">
-                Anyone can view the Live Dashboard. Issuing a new permit records your verified identity for plant safety audits.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0052CC] hover:bg-[#003D99] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <LogIn className="w-4 h-4" />
-            Sign in with Google
-          </button>
         </div>
       )}
 

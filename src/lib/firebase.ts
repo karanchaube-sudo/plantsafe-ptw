@@ -1,30 +1,10 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, type User } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { OperationType, type FirestoreErrorInfo } from '@/src/types/ptw';
 
-export const ALLOWED_DOMAIN = 'britindia.com';
-export const ADMIN_EMAIL = 'karanchaube@britindia.com';
-
-export function isBritanniaEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
-  const normalized = email.trim().toLowerCase();
-  return /^[^\s@]+@britindia\.com$/.test(normalized);
-}
-
-export function isAuthorizedUser(user: User | null | undefined): boolean {
-  return Boolean(user && user.emailVerified && isBritanniaEmail(user.email));
-}
-
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({
-  prompt: 'select_account',
-  hd: ALLOWED_DOMAIN,
-});
 
 export function handleFirestoreError(
   error: unknown,
@@ -34,16 +14,7 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
+      providerInfo: [],
     },
     operationType,
     path,

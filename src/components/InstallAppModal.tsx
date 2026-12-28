@@ -302,7 +302,7 @@ export function InstallAppModal({
                 2. Paste the published URL above and click <strong>Download APK / .AAB (PWABuilder)</strong> → <strong>Package for Stores → Android → Generate Package → Download</strong>.
               </p>
               <p>
-                3. Unzip the download: share <code>.apk</code> directly for sideloading, or upload <code>.aab</code> to <strong>Google Play Console</strong> (note: add <code>assetlinks.json</code> to remove the browser bar, and provide a test <code>@britindia.com</code> login for Play Store review or use Managed Google Play for internal staff).
+                3. Unzip the download: share <code>.apk</code> directly for sideloading, or upload <code>.aab</code> to <strong>Google Play Console</strong> (note: add <code>assetlinks.json</code> to remove the browser bar).
               </p>
             </div>
 

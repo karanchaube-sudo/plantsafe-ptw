@@ -3,13 +3,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Global safety net: default deny everything
+    // Global safety net: default deny everything else
     match /{document=**} {
       allow read, write: if false;
     }
 
     // ------------------------------------------------------------------
-    // Global Hardened Helpers
+    // Global Helpers (No Auth Required — Schema Validation Enforced)
     // ------------------------------------------------------------------
     function incoming() {
       return request.resource.data;
@@ -17,27 +17,6 @@ service cloud.firestore {
 
     function existing() {
       return resource.data;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
-    function isBritanniaUser() {
-      return isVerifiedUser() &&
-        request.auth.token.email is string &&
-        request.auth.token.email.lower().matches('^[^\\s@]+@britindia\\.com$');
-    }
-
-    function isAdmin() {
-      return isBritanniaUser() && (
-        request.auth.token.email.lower() == 'karanchaube@britindia.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
     }
 
     function isValidId(id) {
@@ -207,8 +186,7 @@ service cloud.firestore {
         data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
         data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 350000 &&
         data.capturedAt is timestamp && data.capturedAt == request.time &&
-        data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128 &&
-        data.uploadedByUid == request.auth.uid;
+        data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128;
     }
 
     function isValidContact(data, permitId) {
@@ -218,8 +196,7 @@ service cloud.firestore {
         (!('receiverMobile' in data) || (data.receiverMobile is string && data.receiverMobile.size() <= 20 && data.receiverMobile.matches('^$|^[0-9+\\-\\s]{7,20}$'))) &&
         (!('approverMobile' in data) || (data.approverMobile is string && data.approverMobile.size() <= 20 && data.approverMobile.matches('^$|^[0-9+\\-\\s]{7,20}$'))) &&
         data.updatedAt is timestamp && data.updatedAt == request.time &&
-        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
-        data.updatedByUid == request.auth.uid;
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128;
     }
 
     // ------------------------------------------------------------------
@@ -230,45 +207,33 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
-    // Admin Allowlist Collection
-    // ------------------------------------------------------------------
-    match /admins/{uid} {
-      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
-      allow list, create, update, delete: if false;
-    }
-
-    // ------------------------------------------------------------------
     // Permit Sequence Counters
     // ------------------------------------------------------------------
     match /counters/{counterId} {
-      allow get: if isBritanniaUser() && isValidId(counterId);
+      allow get: if isValidId(counterId);
       allow list: if false;
-      allow create: if isBritanniaUser() &&
-        isValidId(counterId) &&
+      allow create: if isValidId(counterId) &&
         isValidCounter(incoming()) &&
         incoming().seq == 1;
-      allow update: if isBritanniaUser() &&
-        isValidId(counterId) &&
+      allow update: if isValidId(counterId) &&
         isValidCounter(incoming()) &&
         incoming().year == existing().year &&
         incoming().seq == existing().seq + 1 &&
         incoming().diff(existing()).affectedKeys().hasOnly(['seq', 'updatedAt']);
-      allow delete: if isAdmin() && isValidId(counterId);
+      allow delete: if false;
     }
 
     // ------------------------------------------------------------------
-    // Permits Collection (Britannia @britindia.com accounts only)
+    // Permits Collection (Open Access per user request; schema validated)
     // ------------------------------------------------------------------
     match /permits/{permitId} {
-      allow get: if isBritanniaUser() && isValidId(permitId) && existing().isPublic == true;
-      allow list: if isBritanniaUser() && existing().isPublic == true;
+      allow get: if isValidId(permitId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
 
-      allow create: if isBritanniaUser() &&
-        isValidId(permitId) &&
+      allow create: if isValidId(permitId) &&
         isValidPermit(incoming()) &&
         incoming().permitNumber == permitId &&
         incoming().status == 'active' &&
-        incoming().createdByUid == request.auth.uid &&
         incoming().issuedAt == request.time &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
@@ -284,17 +249,15 @@ service cloud.firestore {
         existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/loto) &&
         existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/area);
 
-      allow update: if isBritanniaUser() &&
-        isValidId(permitId) &&
+      allow update: if isValidId(permitId) &&
         isValidPermit(incoming()) &&
         (
-          isAdmin() ||
           (
             // Action: Close active permit (terminal state lock)
             existing().status == 'active' &&
             incoming().status == 'closed' &&
             incoming().closedAt == request.time &&
-            incoming().closedByUid == request.auth.uid &&
+            incoming().closedByUid is string &&
             incoming().closedByName is string &&
             incoming().closedByName.size() >= 2 &&
             incoming().closedByName.size() <= 100 &&
@@ -315,7 +278,7 @@ service cloud.firestore {
             incoming().status == 'active' &&
             incoming().approvalStatus in ['approved', 'rejected'] &&
             incoming().approvedAt == request.time &&
-            incoming().approvedByUid == request.auth.uid &&
+            incoming().approvedByUid is string &&
             incoming().approvedByName is string &&
             incoming().approvedByName.size() >= 2 &&
             incoming().approvedByName.size() <= 100 &&
@@ -331,7 +294,7 @@ service cloud.firestore {
             ])
           ) ||
           (
-            // Action: Edit active permit details (open to all verified team members)
+            // Action: Edit active permit details
             existing().status == 'active' &&
             incoming().status == 'active' &&
             incoming().updatedAt == request.time &&
@@ -359,35 +322,31 @@ service cloud.firestore {
       // Evidence Subcollection (LOTO & Area Condition Photos)
       // ----------------------------------------------------------------
       match /evidence/{photoType} {
-        allow get: if isBritanniaUser() && isValidId(permitId) && photoType in ['loto', 'area'];
+        allow get: if isValidId(permitId) && photoType in ['loto', 'area'];
         allow list: if false;
 
-        allow create: if isBritanniaUser() &&
-          isValidId(permitId) &&
+        allow create: if isValidId(permitId) &&
           photoType in ['loto', 'area'] &&
           isValidEvidence(incoming(), permitId, photoType) &&
-          existsAfter(/databases/$(database)/documents/permits/$(permitId)) &&
-          getAfter(/databases/$(database)/documents/permits/$(permitId)).data.createdByUid == request.auth.uid;
+          existsAfter(/databases/$(database)/documents/permits/$(permitId));
 
-        allow update: if isAdmin() && isValidId(permitId) && photoType in ['loto', 'area'];
+        allow update: if false;
         allow delete: if false;
       }
 
       // ----------------------------------------------------------------
-      // Private Contact Subcollection (PII Isolation for Receiver Mobile)
+      // Private Contact Subcollection (Receiver & Approver Mobile Numbers)
       // ----------------------------------------------------------------
       match /private/{docId} {
-        allow get: if isBritanniaUser() && isValidId(permitId) && docId == 'contact';
+        allow get: if isValidId(permitId) && docId == 'contact';
         allow list: if false;
 
-        allow create: if isBritanniaUser() &&
-          isValidId(permitId) &&
+        allow create: if isValidId(permitId) &&
           docId == 'contact' &&
           isValidContact(incoming(), permitId) &&
           existsAfter(/databases/$(database)/documents/permits/$(permitId));
 
-        allow update: if isBritanniaUser() &&
-          isValidId(permitId) &&
+        allow update: if isValidId(permitId) &&
           docId == 'contact' &&
           isValidContact(incoming(), permitId) &&
           exists(/databases/$(database)/documents/permits/$(permitId)) &&

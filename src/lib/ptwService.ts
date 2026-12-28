@@ -21,8 +21,10 @@ import {
   getCurrentShift,
   getLocalDateKey,
 } from '@/src/constants/ptw';
-import { auth, db, handleFirestoreError, isAuthorizedUser } from '@/src/lib/firebase';
+import { db, handleFirestoreError } from '@/src/lib/firebase';
 import { isValidPhoneNumber, sanitizePhoneInput } from '@/src/lib/smsUtils';
+
+const OPEN_ACCESS_UID = 'open_access';
 import {
   ApprovalStatus,
   EffectiveStatus,
@@ -162,11 +164,6 @@ export function mapPermitDoc(id: string, data: Record<string, unknown>): PermitR
 }
 
 export async function createPermit(input: CreatePermitInput): Promise<string> {
-  const user = auth.currentUser;
-  if (!isAuthorizedUser(user) || !user) {
-    throw new Error('Please sign in with a verified @britindia.com Google account to issue a permit.');
-  }
-
   const config = PERMIT_TYPES[input.permitType];
   const expectedPpeIds = config.ppeItems.map((i) => i.id);
   const sanitizedPpe = expectedPpeIds.filter((id) => input.ppeCheckedIds.includes(id));
@@ -273,7 +270,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         expiresAt,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-        createdByUid: user.uid,
+        createdByUid: OPEN_ACCESS_UID,
         approvalStatus: ApprovalStatus.PENDING,
         approverRole,
       });
@@ -285,7 +282,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         fileName: input.lotoPhoto.fileName.slice(0, 120),
         sizeBytes: Math.max(0, Math.min(FIELD_LIMITS.evidenceMaxBytes, Math.round(input.lotoPhoto.sizeBytes))),
         capturedAt: serverTimestamp(),
-        uploadedByUid: user.uid,
+        uploadedByUid: OPEN_ACCESS_UID,
       });
 
       tx.set(areaDocRef, {
@@ -295,7 +292,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         fileName: input.areaPhoto.fileName.slice(0, 120),
         sizeBytes: Math.max(0, Math.min(FIELD_LIMITS.evidenceMaxBytes, Math.round(input.areaPhoto.sizeBytes))),
         capturedAt: serverTimestamp(),
-        uploadedByUid: user.uid,
+        uploadedByUid: OPEN_ACCESS_UID,
       });
 
       const validReceiver = receiverMobile && isValidPhoneNumber(receiverMobile) ? receiverMobile : '';
@@ -307,7 +304,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
           receiverMobile: validReceiver,
           approverMobile: validApprover,
           updatedAt: serverTimestamp(),
-          updatedByUid: user.uid,
+          updatedByUid: OPEN_ACCESS_UID,
         });
       }
 
@@ -325,11 +322,6 @@ export async function closePermit(
   closedByName: string,
   closingRemarks: string,
 ): Promise<void> {
-  const user = auth.currentUser;
-  if (!isAuthorizedUser(user) || !user) {
-    throw new Error('Please sign in with a verified @britindia.com Google account to close a permit.');
-  }
-
   const cleanName = closedByName.trim().slice(0, FIELD_LIMITS.personNameMax);
   if (cleanName.length < FIELD_LIMITS.personNameMin) {
     throw new Error('Please enter the name of the supervisor closing this permit.');
@@ -341,7 +333,7 @@ export async function closePermit(
     await updateDoc(doc(db, 'permits', permitId), {
       status: PermitStatus.CLOSED,
       closedAt: serverTimestamp(),
-      closedByUid: user.uid,
+      closedByUid: OPEN_ACCESS_UID,
       closedByName: cleanName,
       closingRemarks: cleanRemarks,
       updatedAt: serverTimestamp(),
@@ -371,11 +363,6 @@ export interface UpdatePermitInput {
 }
 
 export async function updatePermit(permitId: string, input: UpdatePermitInput): Promise<void> {
-  const user = auth.currentUser;
-  if (!isAuthorizedUser(user) || !user) {
-    throw new Error('Please sign in with a verified @britindia.com Google account to edit a permit.');
-  }
-
   const config = PERMIT_TYPES[input.permitType];
   const expectedPpeIds = config.ppeItems.map((i) => i.id);
   const sanitizedPpe = expectedPpeIds.filter((id) => input.ppeCheckedIds.includes(id));
@@ -450,7 +437,7 @@ export async function updatePermit(permitId: string, input: UpdatePermitInput): 
         receiverMobile: validReceiver,
         approverMobile: validApprover,
         updatedAt: serverTimestamp(),
-        updatedByUid: user.uid,
+        updatedByUid: OPEN_ACCESS_UID,
       });
     }
   } catch (error) {
@@ -465,11 +452,6 @@ export async function submitPermitApproval(
   approverName: string,
   approvalRemarks: string,
 ): Promise<void> {
-  const user = auth.currentUser;
-  if (!isAuthorizedUser(user) || !user) {
-    throw new Error('Please sign in with a verified @britindia.com Google account to approve or reject a permit.');
-  }
-
   const cleanName = approverName.trim().slice(0, FIELD_LIMITS.personNameMax);
   if (cleanName.length < FIELD_LIMITS.personNameMin) {
     throw new Error('Please enter the approver name.');
@@ -484,7 +466,7 @@ export async function submitPermitApproval(
       approvalStatus: decision,
       approverRole,
       approvedAt: serverTimestamp(),
-      approvedByUid: user.uid,
+      approvedByUid: OPEN_ACCESS_UID,
       approvedByName: cleanName,
       approvalRemarks: cleanRemarks,
       updatedAt: serverTimestamp(),
@@ -498,10 +480,6 @@ export async function fetchPermitContacts(permitId: string): Promise<{
   receiverMobile: string;
   approverMobile: string;
 }> {
-  const user = auth.currentUser;
-  if (!isAuthorizedUser(user)) {
-    return { receiverMobile: '', approverMobile: '' };
-  }
   try {
     const snap = await getDoc(doc(db, 'permits', permitId, 'private', 'contact'));
     if (!snap.exists()) return { receiverMobile: '', approverMobile: '' };
@@ -555,11 +533,6 @@ export async function fetchArchivePermits(maxCount = 200): Promise<PermitRecord[
  * Creates 4 realistic industrial plant permits referencing generated local assets.
  */
 export async function loadSamplePermits(issuerFallbackName: string): Promise<number> {
-  const user = auth.currentUser;
-  if (!isAuthorizedUser(user)) {
-    throw new Error('Sign in with a verified @britindia.com Google account first.');
-  }
-
   const today = getLocalDateKey();
   const shift = getCurrentShift();
   const issuer = issuerFallbackName.trim().length >= 2 ? issuerFallbackName.trim() : 'R. Sharma (Safety Officer)';

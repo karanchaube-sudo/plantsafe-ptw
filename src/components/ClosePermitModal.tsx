@@ -1,26 +1,21 @@
 import React, { useState } from 'react';
-import type { User } from 'firebase/auth';
-import { LogIn, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import { FIELD_LIMITS } from '@/src/constants/ptw';
 import { closePermit } from '@/src/lib/ptwService';
 import type { PermitRecord } from '@/src/types/ptw';
 
 interface ClosePermitModalProps {
   permit: PermitRecord | null;
-  user: User | null;
-  onSignIn: () => Promise<void>;
   onClose: () => void;
   onClosed: (permitNumber: string) => void;
 }
 
 export function ClosePermitModal({
   permit,
-  user,
-  onSignIn,
   onClose,
   onClosed,
 }: ClosePermitModalProps) {
-  const [closedByName, setClosedByName] = useState(user?.displayName || '');
+  const [closedByName, setClosedByName] = useState('');
   const [remarks, setRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,12 +27,7 @@ export function ClosePermitModal({
     if (!permit) return;
     setError(null);
 
-    if (!user) {
-      setError('Please sign in with Google first to record closure.');
-      return;
-    }
-
-    const name = (closedByName || user.displayName || '').trim();
+    const name = closedByName.trim();
     if (name.length < FIELD_LIMITS.personNameMin) {
       setError('Please enter your name as the closing supervisor.');
       return;
@@ -91,22 +81,6 @@ export function ClosePermitModal({
             </div>
           </div>
 
-          {!user ? (
-            <div className="space-y-3">
-              <p className="text-sm text-slate-700">
-                Sign in with your Google account to verify and close this permit with an official timestamp.
-              </p>
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0052CC] hover:bg-[#003D99] text-white text-sm font-semibold cursor-pointer"
-              >
-                <LogIn className="w-4 h-4" />
-                Sign in with Google
-              </button>
-            </div>
-          ) : (
-            <>
               <div>
                 <label htmlFor="closerName" className="block text-sm font-semibold text-slate-800 mb-1">
                   Closing Supervisor Name <span className="text-red-600">*</span>
@@ -161,8 +135,6 @@ export function ClosePermitModal({
                   {submitting ? 'Closing...' : 'Confirm Closure'}
                 </button>
               </div>
-            </>
-          )}
         </form>
       </div>
     </div>

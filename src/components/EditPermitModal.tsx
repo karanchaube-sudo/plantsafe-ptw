@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
 import {
   CheckSquare,
-  LogIn,
   PencilLine,
   Plus,
   Square,
@@ -22,7 +20,6 @@ import {
   getApproverRoleForShift,
   parsePlantLocation,
 } from '@/src/constants/ptw';
-import { isAuthorizedUser } from '@/src/lib/firebase';
 import { fetchPermitContacts, updatePermit } from '@/src/lib/ptwService';
 import {
   isValidPhoneNumber,
@@ -34,16 +31,12 @@ import { PermitType, ShiftCode, type PermitRecord } from '@/src/types/ptw';
 
 interface EditPermitModalProps {
   permit: PermitRecord | null;
-  user: User | null;
-  onSignIn: () => Promise<void>;
   onClose: () => void;
   onUpdated: (permitNumber: string) => void;
 }
 
 export function EditPermitModal({
   permit,
-  user,
-  onSignIn,
   onClose,
   onUpdated,
 }: EditPermitModalProps) {
@@ -130,21 +123,19 @@ export function EditPermitModal({
     setApproverMobile(loadDefaultApproverPhone(getApproverRoleForShift(permit.shift)));
     setError(null);
 
-    if (isAuthorizedUser(user)) {
-      let cancelled = false;
-      fetchPermitContacts(permit.id).then((contacts) => {
-        if (!cancelled) {
-          setReceiverMobile(contacts.receiverMobile);
-          if (contacts.approverMobile) {
-            setApproverMobile(contacts.approverMobile);
-          }
+    let cancelled = false;
+    fetchPermitContacts(permit.id).then((contacts) => {
+      if (!cancelled) {
+        setReceiverMobile(contacts.receiverMobile);
+        if (contacts.approverMobile) {
+          setApproverMobile(contacts.approverMobile);
         }
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-  }, [permit, user]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [permit]);
 
   if (!permit) return null;
 
@@ -191,11 +182,6 @@ export function EditPermitModal({
     event.preventDefault();
     if (!permit) return;
     setError(null);
-
-    if (!user) {
-      setError('Please sign in with Google to save changes.');
-      return;
-    }
 
     const locationArea = selectedDepartment
       ? formatPlantLocation(selectedDepartment, selectedSubArea)
@@ -296,22 +282,6 @@ export function EditPermitModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
-          {!user ? (
-            <div className="space-y-3 py-2">
-              <p className="text-sm text-slate-700">
-                Sign in with your Google account to edit this permit. Any verified team member can update active permit details.
-              </p>
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0052CC] hover:bg-[#003D99] text-white text-sm font-semibold cursor-pointer"
-              >
-                <LogIn className="w-4 h-4" />
-                Sign in with Google
-              </button>
-            </div>
-          ) : (
-            <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="editType" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -815,8 +785,6 @@ export function EditPermitModal({
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
-            </>
-          )}
         </form>
       </div>
     </div>

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
   ClipboardPlus,
@@ -33,7 +32,6 @@ import {
 interface LiveDashboardViewProps {
   permits: PermitRecord[];
   loading: boolean;
-  user: User | null;
   onCreateNew: () => void;
   onViewPermit: (permit: PermitRecord) => void;
   onEditPermit: (permit: PermitRecord) => void;
@@ -47,7 +45,6 @@ interface LiveDashboardViewProps {
 export function LiveDashboardView({
   permits,
   loading,
-  user,
   onCreateNew,
   onViewPermit,
   onEditPermit,
@@ -310,11 +307,7 @@ export function LiveDashboardView({
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
               >
                 <Database className="w-4 h-4" />
-                {loadingSamples
-                  ? 'Loading Samples...'
-                  : user
-                    ? 'Load 4 Sample Permits'
-                    : 'Sign In & Load Samples'}
+                {loadingSamples ? 'Loading Samples...' : 'Load 4 Sample Permits'}
               </button>
             )}
           </div>

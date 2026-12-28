@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth';
-import {
   collection,
   limit,
   onSnapshot,
@@ -17,23 +11,16 @@ import {
   CheckCircle2,
   ClipboardPlus,
   LayoutDashboard,
-  LogIn,
-  LogOut,
   Smartphone,
 } from 'lucide-react';
 import {
-  ALLOWED_DOMAIN,
-  auth,
   db,
-  googleProvider,
   handleFirestoreError,
-  isAuthorizedUser,
   testConnection,
 } from '@/src/lib/firebase';
 import { loadSamplePermits, mapPermitDoc, sortPermitsNewestFirst } from '@/src/lib/ptwService';
 import { loadPermitDraft } from '@/src/lib/draftStorage';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
-import { BritanniaAuthGate } from '@/src/components/BritanniaAuthGate';
 import { LiveDashboardView } from '@/src/components/LiveDashboardView';
 import { CreatePermitView } from '@/src/components/CreatePermitView';
 import { HistoryArchiveView } from '@/src/components/HistoryArchiveView';
@@ -50,12 +37,6 @@ import { OperationType, type AppView, type PermitRecord } from '@/src/types/ptw'
 
 export default function App() {
   const [view, setView] = useState<AppView>('dashboard');
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
-  const [rejectedEmail, setRejectedEmail] = useState<string | null>(null);
-  const [authError, setAuthError] = useState<string | null>(null);
-
   const [permits, setPermits] = useState<PermitRecord[]>([]);
   const [loadingPermits, setLoadingPermits] = useState(true);
   const [listenerError, setListenerError] = useState<string | null>(null);
@@ -90,42 +71,9 @@ export default function App() {
     }, 4200);
   }
 
-  // Startup connectivity probe + strict Britannia domain auth gate
+  // Startup connectivity probe + real-time shared plant board (no auth required)
   useEffect(() => {
     void testConnection();
-    const unsub = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser && !isAuthorizedUser(currentUser)) {
-        const denied = currentUser.email || 'Unknown account';
-        setRejectedEmail(denied);
-        setAuthError(null);
-        setUser(null);
-        setPermits([]);
-        setLoadingPermits(false);
-        setAuthReady(true);
-        try {
-          await signOut(auth);
-        } catch {
-          // Ignore sign-out errors
-        }
-        return;
-      }
-
-      setUser(currentUser);
-      if (currentUser) {
-        setRejectedEmail(null);
-        setAuthError(null);
-      } else {
-        setPermits([]);
-        setLoadingPermits(false);
-      }
-      setAuthReady(true);
-    });
-    return unsub;
-  }, []);
-
-  // Real-time shared plant board (strictly for verified @britindia.com users)
-  useEffect(() => {
-    if (!authReady || !isAuthorizedUser(user)) return;
     setLoadingPermits(true);
     setListenerError(null);
 
@@ -156,11 +104,11 @@ export default function App() {
     );
 
     return unsubscribe;
-  }, [authReady, user]);
+  }, []);
 
   // Open target permit automatically when arriving from a WhatsApp ?approve= deep-link
   useEffect(() => {
-    if (!authReady || !isAuthorizedUser(user) || !pendingApproveId || loadingPermits) return;
+    if (!pendingApproveId || loadingPermits) return;
     const match = permits.find(
       (p) =>
         p.id.toLowerCase() === pendingApproveId.toLowerCase() ||
@@ -180,54 +128,12 @@ export default function App() {
       setPendingApproveId(null);
       showToast(`Permit ${pendingApproveId} was not found.`);
     }
-  }, [authReady, user, permits, pendingApproveId, loadingPermits]);
-
-  async function handleSignIn() {
-    setSigningIn(true);
-    setRejectedEmail(null);
-    setAuthError(null);
-    try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      if (!isAuthorizedUser(cred.user)) {
-        const denied = cred.user.email || 'Unknown account';
-        await signOut(auth);
-        setUser(null);
-        setRejectedEmail(denied);
-        return;
-      }
-      showToast('Signed in with Britannia ID.');
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Sign-in cancelled.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(`Google sign-in could not be completed. Please use your @${ALLOWED_DOMAIN} account.`);
-      }
-    } finally {
-      setSigningIn(false);
-    }
-  }
-
-  async function handleSignOut() {
-    try {
-      await signOut(auth);
-      setPermits([]);
-      setDetailPermitId(null);
-      setEditTargetPermit(null);
-      setCloseTargetPermit(null);
-      setSmsTarget(null);
-      showToast('Signed out.');
-    } catch {
-      showToast('Could not sign out. Try again.');
-    }
-  }
+  }, [permits, pendingApproveId, loadingPermits]);
 
   async function handleLoadSamples() {
-    if (!isAuthorizedUser(user)) {
-      await handleSignIn();
-      if (!isAuthorizedUser(auth.currentUser)) return;
-    }
     setLoadingSamples(true);
     try {
-      const count = await loadSamplePermits(auth.currentUser?.displayName || '');
+      const count = await loadSamplePermits('');
       showToast(`Loaded ${count} sample factory permits.`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not load sample permits.');
@@ -241,33 +147,6 @@ export default function App() {
     { id: 'create', label: 'New Permit', Icon: ClipboardPlus },
     { id: 'history', label: 'History Archive', Icon: Archive },
   ];
-
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-[#F4F6F9] flex flex-col items-center justify-center gap-3 text-slate-600">
-        <img
-          src="/britannia-logo.png"
-          alt="Britannia"
-          className="h-12 w-auto object-contain select-none"
-        />
-        <span className="text-xs font-medium">Checking Britannia authorization...</span>
-      </div>
-    );
-  }
-
-  if (!isAuthorizedUser(user)) {
-    return (
-      <>
-        <BritanniaAuthGate
-          onSignIn={handleSignIn}
-          signingIn={signingIn}
-          rejectedEmail={rejectedEmail}
-          errorMessage={authError}
-        />
-        <OfflineIndicator />
-      </>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col">
@@ -316,30 +195,16 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: 1 Primary Action / Account Control */}
+          {/* Zone 3: Quick Primary Action */}
           <div className="flex items-center gap-3 shrink-0">
-            {user ? (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                title={`Signed in as ${user.displayName || user.email}`}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span className="max-w-[120px] truncate">
-                  {user.displayName?.split(' ')[0] || 'Account'}
-                </span>
-                <LogOut className="w-3.5 h-3.5 text-slate-300" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSignIn}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0052CC] hover:bg-[#0B5FD9] text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                Sign In
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setView('create')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0052CC] hover:bg-[#0B5FD9] text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ClipboardPlus className="w-3.5 h-3.5" />
+              New Permit
+            </button>
           </div>
         </div>
       </header>
@@ -360,7 +225,6 @@ export default function App() {
           <LiveDashboardView
             permits={permits}
             loading={loadingPermits}
-            user={user}
             onCreateNew={() => setView('create')}
             onViewPermit={(permit) => setDetailPermitId(permit.id)}
             onEditPermit={(permit) => setEditTargetPermit(permit)}
@@ -374,8 +238,6 @@ export default function App() {
 
         {view === 'create' && (
           <CreatePermitView
-            user={user}
-            onSignIn={handleSignIn}
             onCancel={() => setView('dashboard')}
             onDraftSaved={(msg) => showToast(msg)}
             onDraftChanged={() => setHasSavedDraft(Boolean(loadPermitDraft()))}
@@ -446,7 +308,6 @@ export default function App() {
       {/* Detail & Printable PDF Modal */}
       <PermitDetailModal
         permit={detailPermit}
-        user={user}
         onClose={() => setDetailPermitId(null)}
         onRequestSms={(summary) => setSmsTarget({ summary, justIssued: false })}
         onRequestEditPermit={(permit) => setEditTargetPermit(permit)}
@@ -463,8 +324,6 @@ export default function App() {
       {/* Edit Active Permit Modal */}
       <EditPermitModal
         permit={editTargetPermit}
-        user={user}
-        onSignIn={handleSignIn}
         onClose={() => setEditTargetPermit(null)}
         onUpdated={(permitNumber) => {
           showToast(`Permit ${permitNumber} updated.`);
@@ -474,8 +333,6 @@ export default function App() {
       {/* Quick Close Permit Modal */}
       <ClosePermitModal
         permit={closeTargetPermit}
-        user={user}
-        onSignIn={handleSignIn}
         onClose={() => setCloseTargetPermit(null)}
         onClosed={(permitNumber) => {
           showToast(`Permit ${permitNumber} marked as Closed.`);

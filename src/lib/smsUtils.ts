@@ -103,7 +103,7 @@ export function buildApprovalWhatsAppText(info: SmsPermitSummary): string {
     `Issuer: ${info.issuerName}${info.issuingDepartment ? ` (${info.issuingDepartment})` : ''}`,
     `Receiver: ${info.receiverName}${info.receiverContractor ? ` (${info.receiverContractor})` : ''}`,
     '',
-    `Please review & approve this permit using your @britindia.com ID:`,
+    `Please review & approve this permit using the link below:`,
     approvalUrl,
   ];
   return lines.join('\n');

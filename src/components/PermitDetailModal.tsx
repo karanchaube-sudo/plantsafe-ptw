@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
   CheckSquare,
@@ -16,7 +15,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PERMIT_TYPES, formatShiftLabel, getApproverRoleForShift } from '@/src/constants/ptw';
-import { isAuthorizedUser } from '@/src/lib/firebase';
 import { exportPermitPdf } from '@/src/lib/exportPdf';
 import {
   fetchPermitContacts,
@@ -36,7 +34,6 @@ import {
 
 interface PermitDetailModalProps {
   permit: PermitRecord | null;
-  user?: User | null;
   onClose: () => void;
   onRequestSms?: (summary: SmsPermitSummary) => void;
   onRequestEditPermit: (permit: PermitRecord) => void;
@@ -46,7 +43,6 @@ interface PermitDetailModalProps {
 
 export function PermitDetailModal({
   permit,
-  user,
   onClose,
   onRequestSms,
   onRequestEditPermit,
@@ -77,7 +73,7 @@ export function PermitDetailModal({
       return;
     }
 
-    setApproverName(user?.displayName || '');
+    setApproverName('');
     setApprovalRemarks('');
     setApprovalError(null);
 
@@ -97,22 +93,17 @@ export function PermitDetailModal({
         if (!cancelled) setLoadingPhotos(false);
       });
 
-    if (isAuthorizedUser(user)) {
-      fetchPermitContacts(permit.id).then((contacts) => {
-        if (!cancelled) {
-          setReceiverMobile(contacts.receiverMobile);
-          setApproverMobile(contacts.approverMobile);
-        }
-      });
-    } else {
-      setReceiverMobile('');
-      setApproverMobile('');
-    }
+    fetchPermitContacts(permit.id).then((contacts) => {
+      if (!cancelled) {
+        setReceiverMobile(contacts.receiverMobile);
+        setApproverMobile(contacts.approverMobile);
+      }
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [permit, user]);
+  }, [permit]);
 
   if (!permit) return null;
 
@@ -448,8 +439,7 @@ export function PermitDetailModal({
                   </div>
                 </div>
 
-                {isAuthorizedUser(user) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
                       <label htmlFor="approverNameInput" className="block text-[11px] font-semibold text-amber-950 mb-1">
                         {approverRole} Name <span className="text-red-600">*</span>
@@ -478,15 +468,13 @@ export function PermitDetailModal({
                         className="w-full min-h-[38px] rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0052CC]"
                       />
                     </div>
-                  </div>
-                )}
+                </div>
 
                 {approvalError && (
                   <p className="text-xs font-medium text-red-700">{approvalError}</p>
                 )}
 
-                {isAuthorizedUser(user) && (
-                  <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                     <button
                       type="button"
                       disabled={submittingApproval}
@@ -505,8 +493,7 @@ export function PermitDetailModal({
                       <XCircle className="w-3.5 h-3.5" />
                       Reject
                     </button>
-                  </div>
-                )}
+                </div>
               </div>
             ) : null}
 
