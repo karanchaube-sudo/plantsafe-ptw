@@ -1,0 +1,403 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Helpers
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBritanniaUser() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower().matches('^[^\\s@]+@britindia\\.com$');
+    }
+
+    function isAdmin() {
+      return isBritanniaUser() && (
+        request.auth.token.email.lower() == 'karanchaube@britindia.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAllowedPpeList(items) {
+      return items is list &&
+        items.size() <= 12 &&
+        (items.size() == 0 || items[0] is string) &&
+        items.hasOnly([
+          'full_body_harness',
+          'helmet_chin_strap',
+          'safety_shoes',
+          'fall_arrestor',
+          'lifeline',
+          'welding_shield',
+          'heat_resistant_gloves',
+          'leather_apron',
+          'fire_extinguisher',
+          'helmet',
+          'gas_detector',
+          'scba_respirator',
+          'harness_retrieval_line',
+          'standby_person',
+          'blower_ventilation',
+          'safety_goggles',
+          'reflective_jacket',
+          'hand_gloves'
+        ]);
+    }
+
+    function isValidCustomPpeList(items) {
+      return items is list &&
+        items.size() <= 10 &&
+        (items.size() == 0 || (items[0] is string && items[0].size() >= 1 && items[0].size() <= 60));
+    }
+
+    function isAllowedPrecautionList(items) {
+      return items is list &&
+        items.size() <= 12 &&
+        (items.size() == 0 || items[0] is string) &&
+        items.hasOnly([
+          'hw_barricade',
+          'hw_ladder_scaffold',
+          'hw_anchor_point',
+          'hw_weather_check',
+          'hw_tool_lanyard',
+          'ht_combustibles',
+          'ht_fire_blanket',
+          'ht_fire_watch',
+          'ht_gas_check',
+          'ht_smoke_vent',
+          'cs_isolation',
+          'cs_atmos_test',
+          'cs_rescue_plan',
+          'cs_comm_system',
+          'cs_lighting',
+          'gw_loto_energy',
+          'gw_housekeeping',
+          'gw_warning_tags',
+          'gw_spill_control',
+          'gw_guards_check'
+        ]);
+    }
+
+    function isValidCustomPrecautionList(items) {
+      return items is list &&
+        items.size() <= 10 &&
+        (items.size() == 0 || (items[0] is string && items[0].size() >= 1 && items[0].size() <= 100));
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['year', 'seq', 'updatedAt']) &&
+        data.keys().hasOnly(['year', 'seq', 'updatedAt']) &&
+        data.year is int && data.year >= 2020 && data.year <= 2100 &&
+        data.seq is int && data.seq >= 1 && data.seq <= 999999 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidPermitCore(data) {
+      return data.permitNumber is string &&
+        data.permitNumber.size() >= 5 && data.permitNumber.size() <= 32 &&
+        data.permitNumber.matches('^PTW-[0-9]{4}-[0-9]{3,6}$') &&
+        data.permitType is string &&
+        data.permitType in ['height_work', 'hot_work', 'confined_space', 'general_work'] &&
+        data.status is string && data.status in ['active', 'closed'] &&
+        data.isPublic is bool && data.isPublic == true &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.shift is string && data.shift in ['A', 'B', 'C', 'G'] &&
+        data.locationArea is string && data.locationArea.size() >= 2 && data.locationArea.size() <= 120 &&
+        data.machineNumber is string && data.machineNumber.size() >= 1 && data.machineNumber.size() <= 80 &&
+        data.workDescription is string && data.workDescription.size() >= 5 && data.workDescription.size() <= 600 &&
+        data.issuerName is string && data.issuerName.size() >= 2 && data.issuerName.size() <= 100 &&
+        (!('issuingDepartment' in data) || (data.issuingDepartment is string && data.issuingDepartment in ['', 'Quality', 'Maintenance', 'Production', 'EHS', 'HR', 'Finance'])) &&
+        data.receiverName is string && data.receiverName.size() >= 2 && data.receiverName.size() <= 100 &&
+        (!('receiverContractor' in data) || (data.receiverContractor is string && data.receiverContractor.size() <= 100)) &&
+        isAllowedPpeList(data.ppeCheckedIds) &&
+        (!('customPpeItems' in data) || isValidCustomPpeList(data.customPpeItems)) &&
+        data.ppeTotalCount is int && data.ppeTotalCount >= 1 && data.ppeTotalCount <= 12 &&
+        (!('precautionsCheckedIds' in data) || isAllowedPrecautionList(data.precautionsCheckedIds)) &&
+        (!('customPrecautions' in data) || isValidCustomPrecautionList(data.customPrecautions)) &&
+        (!('fireWatchName' in data) || (data.fireWatchName is string && data.fireWatchName.size() <= 100)) &&
+        data.hasLotoPhoto is bool && data.hasLotoPhoto == true &&
+        data.hasAreaPhoto is bool && data.hasAreaPhoto == true &&
+        data.lotoRef is string && data.lotoRef.size() >= 1 && data.lotoRef.size() <= 200 &&
+        data.areaRef is string && data.areaRef.size() >= 1 && data.areaRef.size() <= 200 &&
+        data.issuedAt is timestamp &&
+        data.expiresAt is timestamp &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128;
+    }
+
+    function isValidPermitClosingFields(data) {
+      return (!('closedAt' in data) || data.closedAt is timestamp) &&
+        (!('closedByUid' in data) || (data.closedByUid is string && data.closedByUid.size() >= 1 && data.closedByUid.size() <= 128)) &&
+        (!('closedByName' in data) || (data.closedByName is string && data.closedByName.size() >= 2 && data.closedByName.size() <= 100)) &&
+        (!('closingRemarks' in data) || (data.closingRemarks is string && data.closingRemarks.size() <= 500));
+    }
+
+    function isValidPermitApprovalFields(data) {
+      return (!('approvalStatus' in data) || (data.approvalStatus is string && data.approvalStatus in ['pending', 'approved', 'rejected'])) &&
+        (!('approverRole' in data) || (data.approverRole is string && data.approverRole in ['EHS', 'Line Incharge'])) &&
+        (!('approvedAt' in data) || data.approvedAt is timestamp) &&
+        (!('approvedByUid' in data) || (data.approvedByUid is string && data.approvedByUid.size() >= 1 && data.approvedByUid.size() <= 128)) &&
+        (!('approvedByName' in data) || (data.approvedByName is string && data.approvedByName.size() >= 2 && data.approvedByName.size() <= 100)) &&
+        (!('approvalRemarks' in data) || (data.approvalRemarks is string && data.approvalRemarks.size() <= 500));
+    }
+
+    function isValidPermit(data) {
+      return data.keys().hasAll([
+          'permitNumber', 'permitType', 'status', 'isPublic', 'dateKey', 'shift',
+          'locationArea', 'machineNumber', 'workDescription', 'issuerName', 'receiverName',
+          'ppeCheckedIds', 'ppeTotalCount', 'hasLotoPhoto', 'hasAreaPhoto',
+          'lotoRef', 'areaRef', 'issuedAt', 'expiresAt', 'createdAt', 'updatedAt', 'createdByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'permitNumber', 'permitType', 'status', 'isPublic', 'dateKey', 'shift',
+          'locationArea', 'machineNumber', 'workDescription', 'issuerName', 'issuingDepartment', 'receiverName', 'receiverContractor',
+          'ppeCheckedIds', 'customPpeItems', 'ppeTotalCount', 'precautionsCheckedIds',
+          'customPrecautions', 'fireWatchName', 'hasLotoPhoto', 'hasAreaPhoto',
+          'lotoRef', 'areaRef', 'issuedAt', 'expiresAt', 'createdAt', 'updatedAt', 'createdByUid',
+          'closedAt', 'closedByUid', 'closedByName', 'closingRemarks',
+          'approvalStatus', 'approverRole', 'approvedAt', 'approvedByUid', 'approvedByName', 'approvalRemarks'
+        ]) &&
+        isValidPermitCore(data) &&
+        isValidPermitClosingFields(data) &&
+        isValidPermitApprovalFields(data);
+    }
+
+    function isValidEvidence(data, permitId, photoType) {
+      return data.keys().hasAll([
+          'permitId', 'photoType', 'dataUrl', 'fileName', 'sizeBytes', 'capturedAt', 'uploadedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'permitId', 'photoType', 'dataUrl', 'fileName', 'sizeBytes', 'capturedAt', 'uploadedByUid'
+        ]) &&
+        data.permitId is string && data.permitId == permitId &&
+        data.photoType is string && data.photoType == photoType &&
+        data.dataUrl is string && data.dataUrl.size() >= 10 && data.dataUrl.size() <= 350000 &&
+        (
+          data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*') ||
+          data.dataUrl.matches('^/src/assets/images/[a-zA-Z0-9_\\-\\.]+\\.(jpg|jpeg|png|webp)$')
+        ) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 350000 &&
+        data.capturedAt is timestamp && data.capturedAt == request.time &&
+        data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128 &&
+        data.uploadedByUid == request.auth.uid;
+    }
+
+    function isValidContact(data, permitId) {
+      return data.keys().hasAll(['permitId', 'updatedAt', 'updatedByUid']) &&
+        data.keys().hasOnly(['permitId', 'receiverMobile', 'approverMobile', 'updatedAt', 'updatedByUid']) &&
+        data.permitId is string && data.permitId == permitId &&
+        (!('receiverMobile' in data) || (data.receiverMobile is string && data.receiverMobile.size() <= 20 && data.receiverMobile.matches('^$|^[0-9+\\-\\s]{7,20}$'))) &&
+        (!('approverMobile' in data) || (data.approverMobile is string && data.approverMobile.size() <= 20 && data.approverMobile.matches('^$|^[0-9+\\-\\s]{7,20}$'))) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.updatedByUid == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Connectivity Sentinel (for startup testConnection)
+    // ------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // ------------------------------------------------------------------
+    // Admin Allowlist Collection
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Permit Sequence Counters
+    // ------------------------------------------------------------------
+    match /counters/{counterId} {
+      allow get: if isBritanniaUser() && isValidId(counterId);
+      allow list: if false;
+      allow create: if isBritanniaUser() &&
+        isValidId(counterId) &&
+        isValidCounter(incoming()) &&
+        incoming().seq == 1;
+      allow update: if isBritanniaUser() &&
+        isValidId(counterId) &&
+        isValidCounter(incoming()) &&
+        incoming().year == existing().year &&
+        incoming().seq == existing().seq + 1 &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['seq', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(counterId);
+    }
+
+    // ------------------------------------------------------------------
+    // Permits Collection (Britannia @britindia.com accounts only)
+    // ------------------------------------------------------------------
+    match /permits/{permitId} {
+      allow get: if isBritanniaUser() && isValidId(permitId) && existing().isPublic == true;
+      allow list: if isBritanniaUser() && existing().isPublic == true;
+
+      allow create: if isBritanniaUser() &&
+        isValidId(permitId) &&
+        isValidPermit(incoming()) &&
+        incoming().permitNumber == permitId &&
+        incoming().status == 'active' &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().issuedAt == request.time &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !('closedAt' in incoming()) &&
+        !('closedByUid' in incoming()) &&
+        !('closedByName' in incoming()) &&
+        !('closingRemarks' in incoming()) &&
+        (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'pending') &&
+        !('approvedAt' in incoming()) &&
+        !('approvedByUid' in incoming()) &&
+        !('approvedByName' in incoming()) &&
+        !('approvalRemarks' in incoming()) &&
+        existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/loto) &&
+        existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/area);
+
+      allow update: if isBritanniaUser() &&
+        isValidId(permitId) &&
+        isValidPermit(incoming()) &&
+        (
+          isAdmin() ||
+          (
+            // Action: Close active permit (terminal state lock)
+            existing().status == 'active' &&
+            incoming().status == 'closed' &&
+            incoming().closedAt == request.time &&
+            incoming().closedByUid == request.auth.uid &&
+            incoming().closedByName is string &&
+            incoming().closedByName.size() >= 2 &&
+            incoming().closedByName.size() <= 100 &&
+            incoming().updatedAt == request.time &&
+            incoming().createdByUid == existing().createdByUid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().issuedAt == existing().issuedAt &&
+            incoming().permitNumber == existing().permitNumber &&
+            incoming().permitType == existing().permitType &&
+            incoming().dateKey == existing().dateKey &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'closedAt', 'closedByUid', 'closedByName', 'closingRemarks', 'updatedAt'
+            ])
+          ) ||
+          (
+            // Action: Approve or reject active permit (EHS for A/B/G, Line Incharge for C)
+            existing().status == 'active' &&
+            incoming().status == 'active' &&
+            incoming().approvalStatus in ['approved', 'rejected'] &&
+            incoming().approvedAt == request.time &&
+            incoming().approvedByUid == request.auth.uid &&
+            incoming().approvedByName is string &&
+            incoming().approvedByName.size() >= 2 &&
+            incoming().approvedByName.size() <= 100 &&
+            incoming().updatedAt == request.time &&
+            incoming().createdByUid == existing().createdByUid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().issuedAt == existing().issuedAt &&
+            incoming().permitNumber == existing().permitNumber &&
+            incoming().permitType == existing().permitType &&
+            incoming().dateKey == existing().dateKey &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'approvalStatus', 'approverRole', 'approvedAt', 'approvedByUid', 'approvedByName', 'approvalRemarks', 'updatedAt'
+            ])
+          ) ||
+          (
+            // Action: Edit active permit details (open to all verified team members)
+            existing().status == 'active' &&
+            incoming().status == 'active' &&
+            incoming().updatedAt == request.time &&
+            incoming().createdByUid == existing().createdByUid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().issuedAt == existing().issuedAt &&
+            incoming().permitNumber == existing().permitNumber &&
+            incoming().dateKey == existing().dateKey &&
+            incoming().isPublic == existing().isPublic &&
+            incoming().hasLotoPhoto == existing().hasLotoPhoto &&
+            incoming().hasAreaPhoto == existing().hasAreaPhoto &&
+            incoming().lotoRef == existing().lotoRef &&
+            incoming().areaRef == existing().areaRef &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'permitType', 'shift', 'approverRole', 'locationArea', 'machineNumber', 'workDescription',
+              'issuerName', 'issuingDepartment', 'receiverName', 'receiverContractor', 'ppeCheckedIds', 'customPpeItems',
+              'ppeTotalCount', 'precautionsCheckedIds', 'customPrecautions', 'fireWatchName', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // Evidence Subcollection (LOTO & Area Condition Photos)
+      // ----------------------------------------------------------------
+      match /evidence/{photoType} {
+        allow get: if isBritanniaUser() && isValidId(permitId) && photoType in ['loto', 'area'];
+        allow list: if false;
+
+        allow create: if isBritanniaUser() &&
+          isValidId(permitId) &&
+          photoType in ['loto', 'area'] &&
+          isValidEvidence(incoming(), permitId, photoType) &&
+          existsAfter(/databases/$(database)/documents/permits/$(permitId)) &&
+          getAfter(/databases/$(database)/documents/permits/$(permitId)).data.createdByUid == request.auth.uid;
+
+        allow update: if isAdmin() && isValidId(permitId) && photoType in ['loto', 'area'];
+        allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------
+      // Private Contact Subcollection (PII Isolation for Receiver Mobile)
+      // ----------------------------------------------------------------
+      match /private/{docId} {
+        allow get: if isBritanniaUser() && isValidId(permitId) && docId == 'contact';
+        allow list: if false;
+
+        allow create: if isBritanniaUser() &&
+          isValidId(permitId) &&
+          docId == 'contact' &&
+          isValidContact(incoming(), permitId) &&
+          existsAfter(/databases/$(database)/documents/permits/$(permitId));
+
+        allow update: if isBritanniaUser() &&
+          isValidId(permitId) &&
+          docId == 'contact' &&
+          isValidContact(incoming(), permitId) &&
+          exists(/databases/$(database)/documents/permits/$(permitId)) &&
+          incoming().permitId == existing().permitId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'receiverMobile', 'approverMobile', 'updatedAt', 'updatedByUid'
+          ]);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

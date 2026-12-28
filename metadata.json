@@ -1,0 +1,6 @@
+{
+  "name": "PlantSafe PTW",
+  "description": "Digital Permit to Work (PTW) management system for industrial manufacturing plants with dynamic PPE checklists, LOTO & area photo evidence, live active permit visibility, and daily searchable archive.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
