@@ -12,7 +12,6 @@ import {
   ClipboardPlus,
   LayoutDashboard,
   MailCheck,
-  Smartphone,
 } from 'lucide-react';
 import {
   db,
@@ -21,14 +20,12 @@ import {
 } from '@/src/lib/firebase';
 import { loadSamplePermits, mapPermitDoc, sortPermitsNewestFirst } from '@/src/lib/ptwService';
 import { loadPermitDraft } from '@/src/lib/draftStorage';
-import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 import { LiveDashboardView } from '@/src/components/LiveDashboardView';
 import { CreatePermitView } from '@/src/components/CreatePermitView';
 import { HistoryArchiveView } from '@/src/components/HistoryArchiveView';
 import { PermitDetailModal } from '@/src/components/PermitDetailModal';
 import { ClosePermitModal } from '@/src/components/ClosePermitModal';
 import { EditPermitModal } from '@/src/components/EditPermitModal';
-import { InstallAppModal } from '@/src/components/InstallAppModal';
 import { OfflineIndicator } from '@/src/components/OfflineIndicator';
 import { DemoVideoModal } from '@/src/components/DemoVideoModal';
 import { PermitSmsModal } from '@/src/components/PermitSmsModal';
@@ -59,7 +56,6 @@ export default function App() {
     pdfData?: PdfPermitData;
     justIssued: boolean;
   } | null>(null);
-  const [installModalOpen, setInstallModalOpen] = useState(false);
   const [demoVideoOpen, setDemoVideoOpen] = useState(false);
   const [loadingSamples, setLoadingSamples] = useState(false);
   const [hasSavedDraft, setHasSavedDraft] = useState<boolean>(() => Boolean(loadPermitDraft()));
@@ -74,7 +70,6 @@ export default function App() {
     onSuccess?: () => void;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const pwa = usePWAInstall();
 
   function requireBritanniaId(
     action: BritanniaGateAction,
@@ -222,13 +217,6 @@ export default function App() {
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => setInstallModalOpen(true)}
-              className="py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 border-transparent text-slate-300 hover:text-white"
-            >
-              Download APK
-            </button>
           </nav>
 
           {/* Zone 3: Britannia ID chip & Quick Primary Action */}
@@ -326,7 +314,7 @@ export default function App() {
       {/* Mobile Bottom Navigation (compact <= 64px) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 h-16 no-print"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-3 h-16 no-print"
       >
         {navItems.map(({ id, Icon }) => {
           const active = view === id;
@@ -345,14 +333,6 @@ export default function App() {
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setInstallModalOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer text-slate-500 hover:text-slate-900"
-        >
-          <Smartphone className="w-5 h-5" aria-hidden="true" />
-          <span className="whitespace-nowrap">Get APK</span>
-        </button>
       </nav>
 
       {/* Toast Feedback */}
@@ -403,16 +383,6 @@ export default function App() {
         onClosed={(permitNumber) => {
           showToast(`Permit ${permitNumber} marked as Closed.`);
         }}
-      />
-
-      {/* Install App / Android APK Packaging Modal */}
-      <InstallAppModal
-        open={installModalOpen}
-        onClose={() => setInstallModalOpen(false)}
-        isInstallable={pwa.isInstallable}
-        isInstalled={pwa.isInstalled}
-        isIOS={pwa.isIOS}
-        onInstall={pwa.install}
       />
 
       {/* Downloadable Demo Overview Video Modal */}
