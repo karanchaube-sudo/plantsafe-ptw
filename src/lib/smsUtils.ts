@@ -15,6 +15,7 @@ export interface SmsPermitSummary {
   machineNumber: string;
   workDescription: string;
   issuerName: string;
+  issuerEmail?: string;
   issuingDepartment?: string;
   receiverName: string;
   receiverContractor?: string;
@@ -100,7 +101,7 @@ export function buildApprovalWhatsAppText(info: SmsPermitSummary): string {
     `Area: ${info.locationArea}`,
     `Machine ID: ${info.machineNumber}`,
     `Work: ${info.workDescription}`,
-    `Issuer: ${info.issuerName}${info.issuingDepartment ? ` (${info.issuingDepartment})` : ''}`,
+    `Issuer: ${info.issuerName}${info.issuingDepartment ? ` (${info.issuingDepartment})` : ''}${info.issuerEmail ? ` - ${info.issuerEmail}` : ''}`,
     `Receiver: ${info.receiverName}${info.receiverContractor ? ` (${info.receiverContractor})` : ''}`,
     '',
     `Please review & approve this permit using the link below:`,
@@ -119,7 +120,7 @@ export function buildPermitSmsText(info: SmsPermitSummary): string {
     `Area: ${info.locationArea}`,
     `Machine ID: ${info.machineNumber}`,
     `Work: ${info.workDescription}`,
-    `Issuer: ${info.issuerName}${info.issuingDepartment ? ` (${info.issuingDepartment})` : ''}`,
+    `Issuer: ${info.issuerName}${info.issuingDepartment ? ` (${info.issuingDepartment})` : ''}${info.issuerEmail ? ` - ${info.issuerEmail}` : ''}`,
     `Receiver: ${info.receiverName}`,
     ...(info.receiverContractor ? [`Contractor: ${info.receiverContractor}`] : []),
     `PPE Checked: ${info.ppeCount}`,

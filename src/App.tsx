@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ClipboardPlus,
   LayoutDashboard,
+  MailCheck,
   Smartphone,
 } from 'lucide-react';
 import {
@@ -31,6 +32,15 @@ import { InstallAppModal } from '@/src/components/InstallAppModal';
 import { OfflineIndicator } from '@/src/components/OfflineIndicator';
 import { DemoVideoModal } from '@/src/components/DemoVideoModal';
 import { PermitSmsModal } from '@/src/components/PermitSmsModal';
+import {
+  BritanniaIdModal,
+  type BritanniaGateAction,
+} from '@/src/components/BritanniaIdModal';
+import {
+  isValidBritanniaId,
+  loadVerifiedBritanniaId,
+  saveVerifiedBritanniaId,
+} from '@/src/lib/britId';
 import type { PdfPermitData } from '@/src/lib/exportPdf';
 import type { SmsPermitSummary } from '@/src/lib/smsUtils';
 import { OperationType, type AppView, type PermitRecord } from '@/src/types/ptw';
@@ -57,8 +67,26 @@ export default function App() {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('approve');
   });
+  const [verifiedBritId, setVerifiedBritId] = useState<string>(() => loadVerifiedBritanniaId());
+  const [idGate, setIdGate] = useState<{
+    action: BritanniaGateAction;
+    permitNumber?: string;
+    onSuccess?: () => void;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const pwa = usePWAInstall();
+
+  function requireBritanniaId(
+    action: BritanniaGateAction,
+    permit: PermitRecord | undefined,
+    onSuccess: () => void,
+  ) {
+    if (isValidBritanniaId(verifiedBritId)) {
+      onSuccess();
+      return;
+    }
+    setIdGate({ action, permitNumber: permit?.permitNumber, onSuccess });
+  }
 
   const detailPermit = detailPermitId
     ? permits.find((p) => p.id === detailPermitId) ?? null
@@ -115,7 +143,6 @@ export default function App() {
         p.permitNumber.toLowerCase() === pendingApproveId.toLowerCase(),
     );
     if (match) {
-      setDetailPermitId(match.id);
       setPendingApproveId(null);
       try {
         const cleanUrl = new URL(window.location.href);
@@ -124,11 +151,20 @@ export default function App() {
       } catch {
         // Ignore history errors
       }
+      if (isValidBritanniaId(verifiedBritId)) {
+        setDetailPermitId(match.id);
+      } else {
+        setIdGate({
+          action: 'approve',
+          permitNumber: match.permitNumber,
+          onSuccess: () => setDetailPermitId(match.id),
+        });
+      }
     } else if (permits.length > 0) {
       setPendingApproveId(null);
       showToast(`Permit ${pendingApproveId} was not found.`);
     }
-  }, [permits, pendingApproveId, loadingPermits]);
+  }, [permits, pendingApproveId, loadingPermits, verifiedBritId]);
 
   async function handleLoadSamples() {
     setLoadingSamples(true);
@@ -195,12 +231,25 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Quick Primary Action */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Britannia ID chip & Quick Primary Action */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIdGate({ action: 'change' })}
+              title={verifiedBritId ? `Active Britannia ID: ${verifiedBritId} (Click to change)` : 'Set your @britindia.com ID'}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer max-w-[140px] sm:max-w-[200px]"
+            >
+              <MailCheck
+                className={`w-3.5 h-3.5 shrink-0 ${verifiedBritId ? 'text-emerald-400' : 'text-amber-400'}`}
+              />
+              <span className="truncate">
+                {verifiedBritId ? verifiedBritId.split('@')[0] : 'Brit ID'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setView('create')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0052CC] hover:bg-[#0B5FD9] text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg bg-[#0052CC] hover:bg-[#0B5FD9] text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ClipboardPlus className="w-3.5 h-3.5" />
               New Permit
@@ -226,9 +275,15 @@ export default function App() {
             permits={permits}
             loading={loadingPermits}
             onCreateNew={() => setView('create')}
-            onViewPermit={(permit) => setDetailPermitId(permit.id)}
-            onEditPermit={(permit) => setEditTargetPermit(permit)}
-            onClosePermit={(permit) => setCloseTargetPermit(permit)}
+            onViewPermit={(permit) =>
+              requireBritanniaId('open', permit, () => setDetailPermitId(permit.id))
+            }
+            onEditPermit={(permit) =>
+              requireBritanniaId('edit', permit, () => setEditTargetPermit(permit))
+            }
+            onClosePermit={(permit) =>
+              requireBritanniaId('close', permit, () => setCloseTargetPermit(permit))
+            }
             onLoadSamples={handleLoadSamples}
             loadingSamples={loadingSamples}
             onOpenDemoVideo={() => setDemoVideoOpen(true)}
@@ -242,6 +297,8 @@ export default function App() {
             onDraftSaved={(msg) => showToast(msg)}
             onDraftChanged={() => setHasSavedDraft(Boolean(loadPermitDraft()))}
             onCreated={(permitNumber, smsSummary, pdfData) => {
+              const activeId = loadVerifiedBritanniaId();
+              if (activeId) setVerifiedBritId(activeId);
               showToast(`Permit ${permitNumber} issued and live on the board.`);
               setHasSavedDraft(false);
               setView('dashboard');
@@ -256,8 +313,12 @@ export default function App() {
           <HistoryArchiveView
             permits={permits}
             loading={loadingPermits}
-            onViewPermit={(permit) => setDetailPermitId(permit.id)}
-            onEditPermit={(permit) => setEditTargetPermit(permit)}
+            onViewPermit={(permit) =>
+              requireBritanniaId('open', permit, () => setDetailPermitId(permit.id))
+            }
+            onEditPermit={(permit) =>
+              requireBritanniaId('edit', permit, () => setEditTargetPermit(permit))
+            }
           />
         )}
       </main>
@@ -310,8 +371,12 @@ export default function App() {
         permit={detailPermit}
         onClose={() => setDetailPermitId(null)}
         onRequestSms={(summary) => setSmsTarget({ summary, justIssued: false })}
-        onRequestEditPermit={(permit) => setEditTargetPermit(permit)}
-        onRequestClosePermit={(permit) => setCloseTargetPermit(permit)}
+        onRequestEditPermit={(permit) =>
+          requireBritanniaId('edit', permit, () => setEditTargetPermit(permit))
+        }
+        onRequestClosePermit={(permit) =>
+          requireBritanniaId('close', permit, () => setCloseTargetPermit(permit))
+        }
         onApprovalUpdated={(permitNumber, status) => {
           showToast(
             status === 'approved'
@@ -333,6 +398,7 @@ export default function App() {
       {/* Quick Close Permit Modal */}
       <ClosePermitModal
         permit={closeTargetPermit}
+        verifiedBritId={verifiedBritId}
         onClose={() => setCloseTargetPermit(null)}
         onClosed={(permitNumber) => {
           showToast(`Permit ${permitNumber} marked as Closed.`);
@@ -361,6 +427,26 @@ export default function App() {
         pdfData={smsTarget?.pdfData ?? null}
         justIssued={smsTarget?.justIssued}
         onClose={() => setSmsTarget(null)}
+      />
+
+      {/* Mandatory @britindia.com ID Gate Modal */}
+      <BritanniaIdModal
+        open={Boolean(idGate)}
+        action={idGate?.action ?? 'open'}
+        permitNumber={idGate?.permitNumber}
+        initialEmail={verifiedBritId}
+        onCancel={() => setIdGate(null)}
+        onVerified={(email) => {
+          saveVerifiedBritanniaId(email);
+          setVerifiedBritId(email);
+          const callback = idGate?.onSuccess;
+          const gateAction = idGate?.action;
+          setIdGate(null);
+          if (gateAction === 'change') {
+            showToast(`Britannia ID saved: ${email}`);
+          }
+          callback?.();
+        }}
       />
 
       {/* Offline Connectivity Banner */}

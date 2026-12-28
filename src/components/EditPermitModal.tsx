@@ -482,6 +482,12 @@ export function EditPermitModal({
                       Select a department to see team names.
                     </p>
                   )}
+                  {permit.issuerEmail && (
+                    <p className="mt-1.5 text-[11px] text-slate-600">
+                      Issuer Britannia ID:{' '}
+                      <span className="font-mono font-semibold text-slate-800">{permit.issuerEmail}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>

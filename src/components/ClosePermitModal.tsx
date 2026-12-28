@@ -6,12 +6,14 @@ import type { PermitRecord } from '@/src/types/ptw';
 
 interface ClosePermitModalProps {
   permit: PermitRecord | null;
+  verifiedBritId?: string;
   onClose: () => void;
   onClosed: (permitNumber: string) => void;
 }
 
 export function ClosePermitModal({
   permit,
+  verifiedBritId,
   onClose,
   onClosed,
 }: ClosePermitModalProps) {
@@ -79,6 +81,16 @@ export function ClosePermitModal({
             <div className="text-slate-600">
               {permit.machineNumber} · {permit.locationArea}
             </div>
+            {permit.issuerEmail && (
+              <div className="text-[11px] text-slate-500">
+                Issuer ID: <span className="font-mono font-semibold text-slate-700">{permit.issuerEmail}</span>
+              </div>
+            )}
+            {verifiedBritId && (
+              <div className="text-[11px] text-emerald-700 font-medium">
+                Verified session: <span className="font-mono font-semibold">{verifiedBritId}</span>
+              </div>
+            )}
           </div>
 
               <div>

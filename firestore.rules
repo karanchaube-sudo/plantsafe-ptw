@@ -112,6 +112,7 @@ service cloud.firestore {
         data.machineNumber is string && data.machineNumber.size() >= 1 && data.machineNumber.size() <= 80 &&
         data.workDescription is string && data.workDescription.size() >= 5 && data.workDescription.size() <= 600 &&
         data.issuerName is string && data.issuerName.size() >= 2 && data.issuerName.size() <= 100 &&
+        (!('issuerEmail' in data) || (data.issuerEmail is string && data.issuerEmail.size() >= 15 && data.issuerEmail.size() <= 120 && data.issuerEmail.lower().matches('^[^\\s@]+@britindia\\.com$'))) &&
         (!('issuingDepartment' in data) || (data.issuingDepartment is string && data.issuingDepartment in ['', 'Quality', 'Maintenance', 'Production', 'EHS', 'HR', 'Finance'])) &&
         data.receiverName is string && data.receiverName.size() >= 2 && data.receiverName.size() <= 100 &&
         (!('receiverContractor' in data) || (data.receiverContractor is string && data.receiverContractor.size() <= 100)) &&
@@ -157,7 +158,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'permitNumber', 'permitType', 'status', 'isPublic', 'dateKey', 'shift',
-          'locationArea', 'machineNumber', 'workDescription', 'issuerName', 'issuingDepartment', 'receiverName', 'receiverContractor',
+          'locationArea', 'machineNumber', 'workDescription', 'issuerName', 'issuerEmail', 'issuingDepartment', 'receiverName', 'receiverContractor',
           'ppeCheckedIds', 'customPpeItems', 'ppeTotalCount', 'precautionsCheckedIds',
           'customPrecautions', 'fireWatchName', 'hasLotoPhoto', 'hasAreaPhoto',
           'lotoRef', 'areaRef', 'issuedAt', 'expiresAt', 'createdAt', 'updatedAt', 'createdByUid',
@@ -234,6 +235,9 @@ service cloud.firestore {
         isValidPermit(incoming()) &&
         incoming().permitNumber == permitId &&
         incoming().status == 'active' &&
+        ('issuerEmail' in incoming()) &&
+        incoming().issuerEmail is string &&
+        incoming().issuerEmail.lower().matches('^[^\\s@]+@britindia\\.com$') &&
         incoming().issuedAt == request.time &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
@@ -268,6 +272,7 @@ service cloud.firestore {
             incoming().permitNumber == existing().permitNumber &&
             incoming().permitType == existing().permitType &&
             incoming().dateKey == existing().dateKey &&
+            (!('issuerEmail' in existing()) || incoming().issuerEmail == existing().issuerEmail) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'closedAt', 'closedByUid', 'closedByName', 'closingRemarks', 'updatedAt'
             ])
@@ -289,6 +294,7 @@ service cloud.firestore {
             incoming().permitNumber == existing().permitNumber &&
             incoming().permitType == existing().permitType &&
             incoming().dateKey == existing().dateKey &&
+            (!('issuerEmail' in existing()) || incoming().issuerEmail == existing().issuerEmail) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'approvalStatus', 'approverRole', 'approvedAt', 'approvedByUid', 'approvedByName', 'approvalRemarks', 'updatedAt'
             ])
@@ -303,6 +309,7 @@ service cloud.firestore {
             incoming().issuedAt == existing().issuedAt &&
             incoming().permitNumber == existing().permitNumber &&
             incoming().dateKey == existing().dateKey &&
+            (!('issuerEmail' in existing()) || incoming().issuerEmail == existing().issuerEmail) &&
             incoming().isPublic == existing().isPublic &&
             incoming().hasLotoPhoto == existing().hasLotoPhoto &&
             incoming().hasAreaPhoto == existing().hasAreaPhoto &&

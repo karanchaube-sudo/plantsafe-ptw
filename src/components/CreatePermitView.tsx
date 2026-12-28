@@ -45,6 +45,13 @@ import {
   saveDefaultApproverPhone,
   type SmsPermitSummary,
 } from '@/src/lib/smsUtils';
+import {
+  BRITANNIA_DOMAIN,
+  isValidBritanniaId,
+  loadVerifiedBritanniaId,
+  normalizeBritanniaId,
+  saveVerifiedBritanniaId,
+} from '@/src/lib/britId';
 import { PermitType, ShiftCode, type PreparedPhoto } from '@/src/types/ptw';
 
 interface CreatePermitViewProps {
@@ -77,6 +84,7 @@ export function CreatePermitView({
   const [machineNumber, setMachineNumber] = useState<string>('');
   const [workDescription, setWorkDescription] = useState<string>('');
   const [issuerName, setIssuerName] = useState<string>('');
+  const [issuerEmail, setIssuerEmail] = useState<string>(() => loadVerifiedBritanniaId());
   const [issuingDepartment, setIssuingDepartment] = useState<string>('');
   const [receiverName, setReceiverName] = useState<string>('');
   const [receiverContractor, setReceiverContractor] = useState<string>('');
@@ -115,6 +123,9 @@ export function CreatePermitView({
     setMachineNumber(draft.machineNumber || '');
     setWorkDescription(draft.workDescription || '');
     setIssuerName(draft.issuerName || '');
+    if (draft.issuerEmail) {
+      setIssuerEmail(draft.issuerEmail);
+    }
     setIssuingDepartment(draft.issuingDepartment || '');
     setReceiverName(draft.receiverName || '');
     setReceiverContractor(draft.receiverContractor || '');
@@ -273,6 +284,12 @@ export function CreatePermitView({
     if (issuerName.trim().length < FIELD_LIMITS.personNameMin) {
       errors.issuerName = 'Enter the Permit Issuer name.';
     }
+    const cleanIssuerEmail = normalizeBritanniaId(issuerEmail);
+    if (!cleanIssuerEmail) {
+      errors.issuerEmail = `Issuer Britannia ID (@${BRITANNIA_DOMAIN}) dalna compulsory hai.`;
+    } else if (!isValidBritanniaId(cleanIssuerEmail)) {
+      errors.issuerEmail = `Sirf @${BRITANNIA_DOMAIN} email ID allowed hai (e.g., name@${BRITANNIA_DOMAIN}).`;
+    }
     if (!issuingDepartment) {
       errors.issuingDepartment = 'Select the issuing department.';
     }
@@ -334,6 +351,7 @@ export function CreatePermitView({
       machineNumber: machineNumber.trim(),
       workDescription: workDescription.trim(),
       issuerName: issuerName.trim(),
+      issuerEmail: normalizeBritanniaId(issuerEmail),
       issuingDepartment,
       receiverName: receiverName.trim(),
       receiverContractor:
@@ -399,6 +417,17 @@ export function CreatePermitView({
         receiverContractor === 'Other' ? customContractor.trim() : receiverContractor.trim();
       const locationArea = formatPlantLocation(selectedDepartment, selectedSubArea);
       const cleanFireWatch = checkedPrecautions.ht_fire_watch ? fireWatchName.trim() : '';
+      const cleanIssuerEmail = normalizeBritanniaId(issuerEmail);
+      if (!isValidBritanniaId(cleanIssuerEmail)) {
+        setReviewData(null);
+        setFieldErrors((p) => ({
+          ...p,
+          issuerEmail: `Sirf @${BRITANNIA_DOMAIN} email ID allowed hai.`,
+        }));
+        setFormError(`Valid Issuer Britannia ID (@${BRITANNIA_DOMAIN}) is compulsory.`);
+        return;
+      }
+      saveVerifiedBritanniaId(cleanIssuerEmail);
       const createdId = await createPermit({
         permitType,
         dateKey,
@@ -407,6 +436,7 @@ export function CreatePermitView({
         machineNumber,
         workDescription,
         issuerName,
+        issuerEmail: cleanIssuerEmail,
         issuingDepartment,
         receiverName,
         receiverContractor: resolvedContractor,
@@ -436,6 +466,7 @@ export function CreatePermitView({
           machineNumber: machineNumber.trim(),
           workDescription: workDescription.trim(),
           issuerName: issuerName.trim(),
+          issuerEmail: cleanIssuerEmail,
           issuingDepartment,
           receiverName: receiverName.trim(),
           receiverContractor: resolvedContractor,
@@ -470,6 +501,7 @@ export function CreatePermitView({
       machineNumber,
       workDescription,
       issuerName,
+      issuerEmail: normalizeBritanniaId(issuerEmail),
       issuingDepartment,
       receiverName,
       receiverContractor,
@@ -512,6 +544,7 @@ export function CreatePermitView({
     setMachineNumber('');
     setWorkDescription('');
     setIssuerName('');
+    setIssuerEmail(loadVerifiedBritanniaId());
     setIssuingDepartment('');
     setReceiverName('');
     setReceiverContractor('');
@@ -1160,6 +1193,36 @@ export function CreatePermitView({
               )}
               {fieldErrors.issuerName && (
                 <p className="mt-1 text-xs font-medium text-red-700">{fieldErrors.issuerName}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="issuerEmail" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                Issuer Britannia ID (@{BRITANNIA_DOMAIN}) <span className="text-red-600">*</span>
+              </label>
+              <input
+                id="issuerEmail"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                required
+                value={issuerEmail}
+                onChange={(e) => {
+                  setIssuerEmail(e.target.value);
+                  setFieldErrors((p) => ({ ...p, issuerEmail: '' }));
+                }}
+                maxLength={120}
+                placeholder={`name@${BRITANNIA_DOMAIN}`}
+                className={`w-full min-h-[44px] rounded-lg border px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0052CC] ${
+                  fieldErrors.issuerEmail ? 'border-red-500' : 'border-slate-300'
+                }`}
+              />
+              {fieldErrors.issuerEmail ? (
+                <p className="mt-1 text-xs font-medium text-red-700">{fieldErrors.issuerEmail}</p>
+              ) : (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Compulsory. Only valid <span className="font-mono font-semibold text-slate-700">@{BRITANNIA_DOMAIN}</span> corporate ID is accepted.
+                </p>
               )}
             </div>
 

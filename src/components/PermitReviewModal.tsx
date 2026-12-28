@@ -174,6 +174,11 @@ export function PermitReviewModal({
                 <div>
                   <span className="text-xs font-bold text-slate-500 block">Permit Issuer</span>
                   <span className="text-sm font-semibold text-slate-900">{data.issuerName}</span>
+                  {data.issuerEmail && (
+                    <span className="block text-[11px] font-mono text-slate-600 mt-0.5 break-all">
+                      {data.issuerEmail}
+                    </span>
+                  )}
                 </div>
                 <div>
                   <span className="text-xs font-bold text-slate-500 block">

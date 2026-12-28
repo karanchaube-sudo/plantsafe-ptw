@@ -83,6 +83,12 @@
           "maxLength": 100,
           "description": "Name of the permit issuer / safety supervisor."
         },
+        "issuerEmail": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 120,
+          "description": "Mandatory Britannia corporate email ID (@britindia.com) of the permit issuer."
+        },
         "issuingDepartment": {
           "type": "string",
           "enum": ["Quality", "Maintenance", "Production", "EHS", "HR", "Finance"],

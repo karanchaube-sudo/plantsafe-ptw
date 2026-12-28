@@ -22,6 +22,7 @@ import {
   getLocalDateKey,
 } from '@/src/constants/ptw';
 import { db, handleFirestoreError } from '@/src/lib/firebase';
+import { isValidBritanniaId, normalizeBritanniaId } from '@/src/lib/britId';
 import { isValidPhoneNumber, sanitizePhoneInput } from '@/src/lib/smsUtils';
 
 const OPEN_ACCESS_UID = 'open_access';
@@ -46,6 +47,7 @@ export interface CreatePermitInput {
   machineNumber: string;
   workDescription: string;
   issuerName: string;
+  issuerEmail: string;
   issuingDepartment?: string;
   receiverName: string;
   receiverContractor?: string;
@@ -128,6 +130,7 @@ export function mapPermitDoc(id: string, data: Record<string, unknown>): PermitR
     machineNumber: String(data.machineNumber ?? ''),
     workDescription: String(data.workDescription ?? ''),
     issuerName: String(data.issuerName ?? ''),
+    issuerEmail: data.issuerEmail ? String(data.issuerEmail) : '',
     issuingDepartment: data.issuingDepartment ? String(data.issuingDepartment) : '',
     receiverName: String(data.receiverName ?? ''),
     receiverContractor: data.receiverContractor ? String(data.receiverContractor) : '',
@@ -188,6 +191,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
   const machineNumber = input.machineNumber.trim().slice(0, FIELD_LIMITS.machineNumberMax);
   const workDescription = input.workDescription.trim().slice(0, FIELD_LIMITS.workDescriptionMax);
   const issuerName = input.issuerName.trim().slice(0, FIELD_LIMITS.personNameMax);
+  const issuerEmail = normalizeBritanniaId(input.issuerEmail ?? '');
   const issuingDepartment = (input.issuingDepartment ?? '').trim();
   const receiverName = input.receiverName.trim().slice(0, FIELD_LIMITS.personNameMax);
   const receiverContractor = (input.receiverContractor ?? '').trim().slice(0, FIELD_LIMITS.personNameMax);
@@ -206,6 +210,9 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
   }
   if (issuerName.length < FIELD_LIMITS.personNameMin || receiverName.length < FIELD_LIMITS.personNameMin) {
     throw new Error('Issuer and Receiver names are required.');
+  }
+  if (!isValidBritanniaId(issuerEmail)) {
+    throw new Error('A valid @britindia.com Britannia ID is compulsory for the Permit Issuer.');
   }
 
   const year = new Date().getFullYear();
@@ -253,6 +260,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         machineNumber,
         workDescription,
         issuerName,
+        issuerEmail,
         issuingDepartment,
         receiverName,
         receiverContractor,
@@ -546,6 +554,7 @@ export async function loadSamplePermits(issuerFallbackName: string): Promise<num
       machineNumber: 'BL1-CNV-104',
       workDescription: 'MIG weld repair on stainless steel conveyor mounting bracket and guard frame.',
       issuerName: issuer,
+      issuerEmail: 'maintenance.safety@britindia.com',
       issuingDepartment: 'Maintenance',
       receiverName: 'K. Verma (Fabrication Tech)',
       ppeCheckedIds: PERMIT_TYPES[PermitType.HOT_WORK].ppeItems.map((i) => i.id),
@@ -562,6 +571,7 @@ export async function loadSamplePermits(issuerFallbackName: string): Promise<num
       machineNumber: 'OVN-EXH-02B',
       workDescription: 'Replace exhaust damper gasket on upper oven duct platform (4.2m elevation).',
       issuerName: issuer,
+      issuerEmail: 'production.safety@britindia.com',
       issuingDepartment: 'Production',
       receiverName: 'M. Johnson (Mechanical Lead)',
       ppeCheckedIds: PERMIT_TYPES[PermitType.HEIGHT_WORK].ppeItems.map((i) => i.id),
@@ -578,6 +588,7 @@ export async function loadSamplePermits(issuerFallbackName: string): Promise<num
       machineNumber: 'SILO-FLR-07',
       workDescription: 'Internal level sensor calibration and discharge chute inspection inside flour silo.',
       issuerName: issuer,
+      issuerEmail: 'ehs.officer@britindia.com',
       issuingDepartment: 'EHS',
       receiverName: 'A. Nair (Utility Contractor)',
       ppeCheckedIds: PERMIT_TYPES[PermitType.CONFINED_SPACE].ppeItems.map((i) => i.id),
@@ -594,6 +605,7 @@ export async function loadSamplePermits(issuerFallbackName: string): Promise<num
       machineNumber: 'CMP-AIR-03',
       workDescription: 'Routine belt tension check, intake filter replacement, and oil level topping.',
       issuerName: issuer,
+      issuerEmail: 'quality.lead@britindia.com',
       issuingDepartment: 'Quality',
       receiverName: 'D. Patel (Maintenance Tech)',
       ppeCheckedIds: PERMIT_TYPES[PermitType.GENERAL_WORK].ppeItems.map((i) => i.id),

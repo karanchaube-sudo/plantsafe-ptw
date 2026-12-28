@@ -12,6 +12,7 @@ export interface PdfPermitData {
   machineNumber: string;
   workDescription: string;
   issuerName: string;
+  issuerEmail?: string;
   issuingDepartment?: string;
   receiverName: string;
   receiverContractor?: string;
@@ -318,6 +319,7 @@ export async function exportPermitPdf(data: PdfPermitData): Promise<void> {
   const personnelEntries: { label: string; value: string; mono?: boolean }[] = [
     { label: 'ISSUING DEPARTMENT', value: data.issuingDepartment || '-' },
     { label: 'PERMIT ISSUER', value: data.issuerName || '-' },
+    ...(data.issuerEmail ? [{ label: 'ISSUER BRITANNIA ID', value: data.issuerEmail, mono: true }] : []),
     { label: 'RECEIVER PERSON', value: data.receiverName || '-' },
   ];
   if (data.receiverContractor) {

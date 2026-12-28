@@ -12,6 +12,7 @@ export interface PermitDraftData {
   machineNumber: string;
   workDescription: string;
   issuerName: string;
+  issuerEmail?: string;
   issuingDepartment?: string;
   receiverName: string;
   receiverContractor?: string;

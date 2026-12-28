@@ -193,6 +193,7 @@ export function PermitDetailModal({
         machineNumber: permit.machineNumber,
         workDescription: permit.workDescription,
         issuerName: permit.issuerName,
+        issuerEmail: permit.issuerEmail,
         issuingDepartment: permit.issuingDepartment,
         receiverName: permit.receiverName,
         receiverContractor: permit.receiverContractor,
@@ -249,6 +250,7 @@ export function PermitDetailModal({
                       machineNumber: permit.machineNumber,
                       workDescription: permit.workDescription,
                       issuerName: permit.issuerName,
+                      issuerEmail: permit.issuerEmail,
                       issuingDepartment: permit.issuingDepartment,
                       receiverName: permit.receiverName,
                       receiverContractor: permit.receiverContractor,
@@ -511,6 +513,11 @@ export function PermitDetailModal({
                   <span className="text-sm font-semibold text-slate-900">
                     {permit.issuerName}
                   </span>
+                  {permit.issuerEmail && (
+                    <span className="block text-[11px] font-mono text-slate-600 mt-0.5 break-all">
+                      {permit.issuerEmail}
+                    </span>
+                  )}
                 </div>
                 {permit.issuingDepartment && (
                   <div>

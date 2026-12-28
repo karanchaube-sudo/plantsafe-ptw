@@ -97,6 +97,7 @@ export interface PermitRecord {
   machineNumber: string;
   workDescription: string;
   issuerName: string;
+  issuerEmail?: string;
   issuingDepartment?: string;
   receiverName: string;
   receiverContractor?: string;

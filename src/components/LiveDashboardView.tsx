@@ -96,7 +96,7 @@ export function LiveDashboardView({
       if (typeFilter !== 'all' && permit.permitType !== typeFilter) return false;
 
       if (q) {
-        const hay = `${permit.permitNumber} ${permit.machineNumber} ${permit.locationArea} ${permit.issuerName} ${permit.issuingDepartment ?? ''} ${permit.receiverName} ${permit.receiverContractor ?? ''} ${permit.workDescription}`.toLowerCase();
+        const hay = `${permit.permitNumber} ${permit.machineNumber} ${permit.locationArea} ${permit.issuerName} ${permit.issuerEmail ?? ''} ${permit.issuingDepartment ?? ''} ${permit.receiverName} ${permit.receiverContractor ?? ''} ${permit.workDescription}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -367,6 +367,11 @@ export function LiveDashboardView({
                         </td>
                         <td className="py-3.5 px-4 align-top text-xs">
                           <div className="text-slate-900 font-medium">{permit.issuerName}</div>
+                          {permit.issuerEmail && (
+                            <div className="text-[11px] font-mono text-slate-500 truncate max-w-[190px]">
+                              {permit.issuerEmail}
+                            </div>
+                          )}
                           <div className="text-slate-600 mt-0.5">{permit.receiverName}</div>
                           {permit.receiverContractor && (
                             <div className="text-[11px] text-slate-500">{permit.receiverContractor}</div>
@@ -486,7 +491,10 @@ export function LiveDashboardView({
                   <p className="text-xs text-slate-700 line-clamp-2">{permit.workDescription}</p>
 
                   <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span>Issuer: {permit.issuerName}</span>
+                    <span>
+                      Issuer: {permit.issuerName}
+                      {permit.issuerEmail ? ` (${permit.issuerEmail})` : ''}
+                    </span>
                     {permit.issuingDepartment && (
                       <>
                         <span aria-hidden="true">·</span>

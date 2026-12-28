@@ -58,7 +58,7 @@ export function HistoryArchiveView({
       }
 
       if (q) {
-        const hay = `${permit.permitNumber} ${permit.machineNumber} ${permit.locationArea} ${permit.issuerName} ${permit.issuingDepartment ?? ''} ${permit.receiverName} ${permit.receiverContractor ?? ''} ${permit.workDescription}`.toLowerCase();
+        const hay = `${permit.permitNumber} ${permit.machineNumber} ${permit.locationArea} ${permit.issuerName} ${permit.issuerEmail ?? ''} ${permit.issuingDepartment ?? ''} ${permit.receiverName} ${permit.receiverContractor ?? ''} ${permit.workDescription}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -274,6 +274,11 @@ export function HistoryArchiveView({
                       </td>
                       <td className="py-3 px-4 text-xs">
                         <div className="font-medium text-slate-900">{permit.issuerName}</div>
+                        {permit.issuerEmail && (
+                          <div className="text-[11px] font-mono text-slate-500 truncate max-w-[190px]">
+                            {permit.issuerEmail}
+                          </div>
+                        )}
                         <div className="text-slate-600">{permit.receiverName}</div>
                         {permit.receiverContractor && (
                           <div className="text-[11px] text-slate-500">{permit.receiverContractor}</div>
