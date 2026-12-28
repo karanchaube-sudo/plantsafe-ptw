@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "in.plantsafeptw.app",
+        "sha256_cert_fingerprints": ["42:89:57:88:53:2F:13:20:E2:0E:1C:F4:50:51:6C:FF:0C:92:BA:8B:AC:6D:A8:B9:D9:EE:1C:FD:6A:8C:44:48"]
+      }
+    }]
