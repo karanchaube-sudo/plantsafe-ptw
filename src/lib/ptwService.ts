@@ -34,10 +34,296 @@ import {
   PermitType,
   ShiftCode,
   type ApproverRole,
+  type ConfinedPermitFormData,
   type EvidencePhotoDoc,
+  type GeneralPermitFormData,
+  type HeightPermitFormData,
+  type HotPermitFormData,
   type PermitRecord,
   type PreparedPhoto,
 } from '@/src/types/ptw';
+
+function sanitizeRecordMap(input?: Record<string, string>): Record<string, string> {
+  if (!input) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (v === 'YES' || v === 'NO' || v === 'NA') {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function sanitizeGeneralForm(raw: GeneralPermitFormData, hasIsolatorSig: boolean): GeneralPermitFormData {
+  const ei = raw.energyIsolation ?? {};
+  const fs = raw.foodSafety ?? {};
+  const pi = raw.postIsolation ?? {};
+  const workers = (raw.workingPersons ?? []).map((w) => w.trim().slice(0, 80)).filter(Boolean).slice(0, 4);
+
+  return {
+    docId: (raw.docId || 'BRIT/LKO/EHS/LEVEL 4 F-43').slice(0, 60),
+    infoToConcernedDept: raw.infoToConcernedDept === 'NO' ? 'NO' : 'YES',
+    workingPersons: workers,
+    energyIsolation: {
+      normalSupply: ei.normalSupply ?? 'NA',
+      backupSupply: ei.backupSupply ?? 'NA',
+      electricalLockNo: (ei.electricalLockNo ?? '').trim().slice(0, 60),
+      processIsolated: ei.processIsolated ?? 'NA',
+      processLockNo: (ei.processLockNo ?? '').trim().slice(0, 60),
+      redDangerTags: ei.redDangerTags ?? 'NA',
+      areaCleaned: ei.areaCleaned ?? 'NA',
+      adjoiningHazardous: ei.adjoiningHazardous ?? 'NA',
+      sparkToolsAllowed: ei.sparkToolsAllowed ?? 'NA',
+      others: (ei.others ?? '').trim().slice(0, 200),
+      isolatorName: (ei.isolatorName ?? '').trim().slice(0, 80),
+      ensuredIsolated: ei.ensuredIsolated === 'NO' ? 'NO' : 'YES',
+      hasIsolatorSig,
+    },
+    lineBreaking: sanitizeRecordMap(raw.lineBreaking) as GeneralPermitFormData['lineBreaking'],
+    excavation: sanitizeRecordMap(raw.excavation) as GeneralPermitFormData['excavation'],
+    materialMovement: sanitizeRecordMap(raw.materialMovement) as GeneralPermitFormData['materialMovement'],
+    foodSafety: {
+      ingredientsNearby: fs.ingredientsNearby === 'YES' ? 'YES' : 'NO',
+      areaCovered: fs.areaCovered ?? 'NA',
+      tarpaulinClean: fs.tarpaulinClean ?? 'NA',
+      crossContamination: fs.crossContamination ?? 'NA',
+    },
+    postIsolation: {
+      pressedStartButton: pi.pressedStartButton ?? 'NA',
+      fieldInspectionDone: pi.fieldInspectionDone ?? 'NA',
+      readPermitFirstAid: pi.readPermitFirstAid === 'NO' ? 'NO' : 'YES',
+      transitLotoRequired: pi.transitLotoRequired === 'YES' ? 'YES' : 'NO',
+      transitLotoLockNo: (pi.transitLotoLockNo ?? '').trim().slice(0, 50),
+      transitLotoAppliedBy: (pi.transitLotoAppliedBy ?? '').trim().slice(0, 80),
+      equipmentLotoLockNo: (pi.equipmentLotoLockNo ?? '').trim().slice(0, 50),
+      ...(pi.lotoRestored ? { lotoRestored: pi.lotoRestored } : {}),
+      ...(pi.criticalChecksDone ? { criticalChecksDone: pi.criticalChecksDone } : {}),
+    },
+  };
+}
+
+function sanitizeHeightForm(raw: HeightPermitFormData, hasIsolatorSig: boolean): HeightPermitFormData {
+  const ei = raw.energyIsolation ?? {};
+  const fs = raw.foodSafety ?? {};
+  const pi = raw.postIsolation ?? {};
+  const jsa = raw.jsa ?? {};
+  const acc = raw.accessEquipment ?? {};
+  const workers = (raw.workingPersons ?? []).map((w) => w.trim().slice(0, 80)).filter(Boolean).slice(0, 6);
+
+  return {
+    docId: (raw.docId || 'BRIT/LKO/EHS/LEVEL 4 F-43').slice(0, 60),
+    infoToConcernedDept: raw.infoToConcernedDept === 'NO' ? 'NO' : 'YES',
+    jobExecutionIncharge: (raw.jobExecutionIncharge ?? '').trim().slice(0, 80),
+    workingPersons: workers,
+    energyIsolation: {
+      normalSupply: ei.normalSupply ?? 'NA',
+      backupSupply: ei.backupSupply ?? 'NA',
+      electricalLockNo: (ei.electricalLockNo ?? '').trim().slice(0, 60),
+      processIsolated: ei.processIsolated ?? 'NA',
+      processLockNo: (ei.processLockNo ?? '').trim().slice(0, 60),
+      redDangerTags: ei.redDangerTags ?? 'NA',
+      areaCleaned: ei.areaCleaned ?? 'NA',
+      adjoiningHazardous: ei.adjoiningHazardous ?? 'NA',
+      sparkToolsAllowed: ei.sparkToolsAllowed ?? 'NA',
+      others: (ei.others ?? '').trim().slice(0, 200),
+      isolatorName: (ei.isolatorName ?? '').trim().slice(0, 80),
+      ensuredIsolated: ei.ensuredIsolated === 'NO' ? 'NO' : 'YES',
+      hasIsolatorSig,
+    },
+    hazards: sanitizeRecordMap(raw.hazards) as HeightPermitFormData['hazards'],
+    otherHazards: (raw.otherHazards ?? '').trim().slice(0, 200),
+    ppeOthersCol1: (raw.ppeOthersCol1 ?? '').trim().slice(0, 100),
+    ppeOthersCol2: (raw.ppeOthersCol2 ?? '').trim().slice(0, 100),
+    ppeOthersCol3: (raw.ppeOthersCol3 ?? '').trim().slice(0, 100),
+    jsa: {
+      conducted: jsa.conducted === 'NO' ? 'NO' : 'YES',
+      trainingGiven: jsa.trainingGiven === 'NO' ? 'NO' : 'YES',
+    },
+    accessEquipment: {
+      ladder: acc.ladder === 'YES' ? 'YES' : 'NO',
+      scaffolding: acc.scaffolding === 'YES' ? 'YES' : 'NO',
+      liftingEquipments: acc.liftingEquipments === 'YES' ? 'YES' : 'NO',
+      others: (acc.others ?? '').trim().slice(0, 120),
+    },
+    ladderChecks: sanitizeRecordMap(raw.ladderChecks) as HeightPermitFormData['ladderChecks'],
+    scaffoldErectedBy: (raw.scaffoldErectedBy ?? '').trim().slice(0, 80),
+    scaffoldChecks: sanitizeRecordMap(raw.scaffoldChecks) as HeightPermitFormData['scaffoldChecks'],
+    liftingNotes: (raw.liftingNotes ?? '').trim().slice(0, 200),
+    loneWorkingEnsured: raw.loneWorkingEnsured === 'NO' ? 'NO' : 'YES',
+    foodSafety: {
+      ingredientsNearby: fs.ingredientsNearby === 'YES' ? 'YES' : 'NO',
+      areaCovered: fs.areaCovered ?? 'NA',
+      tarpaulinClean: fs.tarpaulinClean ?? 'NA',
+      crossContamination: fs.crossContamination ?? 'NA',
+    },
+    postIsolation: {
+      pressedStartButton: pi.pressedStartButton ?? 'NA',
+      electricallyMechanicallyIsolated: pi.electricallyMechanicallyIsolated ?? 'NA',
+      fieldInspectionDone: pi.fieldInspectionDone ?? 'NA',
+      understoodWorkAndRisk: pi.understoodWorkAndRisk === 'NO' ? 'NO' : 'YES',
+      transitLotoRequired: pi.transitLotoRequired === 'YES' ? 'YES' : 'NO',
+      transitLotoLockNo: (pi.transitLotoLockNo ?? '').trim().slice(0, 50),
+      transitLotoAppliedBy: (pi.transitLotoAppliedBy ?? '').trim().slice(0, 80),
+      transitLotoDateTime: (pi.transitLotoDateTime ?? '').trim().slice(0, 50),
+      equipmentLotoLockNo: (pi.equipmentLotoLockNo ?? '').trim().slice(0, 50),
+      equipmentLotoRemovedBy: (pi.equipmentLotoRemovedBy ?? '').trim().slice(0, 80),
+      equipmentLotoDateTime: (pi.equipmentLotoDateTime ?? '').trim().slice(0, 50),
+      lotoRestored: pi.lotoRestored ?? 'NA',
+      ...(pi.criticalChecksDone ? { criticalChecksDone: pi.criticalChecksDone } : {}),
+      handedOverBy: (pi.handedOverBy ?? '').trim().slice(0, 80),
+      closedBy: (pi.closedBy ?? '').trim().slice(0, 80),
+    },
+  };
+}
+
+function sanitizeHotForm(raw: HotPermitFormData, hasIsolatorSig: boolean): HotPermitFormData {
+  const pf = raw.preFlame ?? {};
+  const ei = raw.energyIsolation ?? {};
+  const fs = raw.foodSafety ?? {};
+  const pi = raw.postIsolation ?? {};
+  const workers = (raw.workingPersons ?? []).map((w) => w.trim().slice(0, 80)).filter(Boolean).slice(0, 4);
+  const flames = (raw.flameTypes ?? []).map((f) => f.trim().slice(0, 40)).filter(Boolean).slice(0, 6);
+
+  return {
+    docId: (raw.docId || 'BRIT/LKO/EHS/LEVEL 4 F-43').slice(0, 60),
+    infoToConcernedDept: raw.infoToConcernedDept === 'NO' ? 'NO' : 'YES',
+    workingPersons: workers,
+    jobWithoutFlame: raw.jobWithoutFlame === 'YES' ? 'YES' : 'NO',
+    flameTypes: flames,
+    otherFlameDetail: (raw.otherFlameDetail ?? '').trim().slice(0, 120),
+    preFlame: {
+      containsFlammable: pf.containsFlammable ?? 'NO',
+      flammableMaterial: (pf.flammableMaterial ?? '').trim().slice(0, 120),
+      lineIsolatedBlind: pf.lineIsolatedBlind ?? 'NA',
+      cleanOpenDrains: pf.cleanOpenDrains ?? 'NA',
+      cleanExhaustVents: pf.cleanExhaustVents ?? 'NA',
+      cleanSurroundingArea: pf.cleanSurroundingArea ?? 'NA',
+      provisionsMade: (pf.provisionsMade ?? '').trim().slice(0, 200),
+      windDirectionConsidered: pf.windDirectionConsidered === 'NO' ? 'NO' : 'YES',
+      lelValue: (pf.lelValue ?? '').trim().slice(0, 20),
+      uelValue: (pf.uelValue ?? '').trim().slice(0, 20),
+      wf_water_hose: pf.wf_water_hose ?? 'NA',
+      wf_extinguisher: pf.wf_extinguisher ?? 'NA',
+      wf_drains_protected: pf.wf_drains_protected ?? 'NA',
+      wf_cabling_protected: pf.wf_cabling_protected ?? 'NA',
+      wf_structure_protected: pf.wf_structure_protected ?? 'NA',
+      wf_isolation_required: pf.wf_isolation_required ?? 'NA',
+    },
+    energyIsolation: {
+      normalSupply: ei.normalSupply ?? 'NA',
+      backupSupply: ei.backupSupply ?? 'NA',
+      lockNo: (ei.lockNo ?? '').trim().slice(0, 60),
+      processIsolated: ei.processIsolated ?? 'NA',
+      redDangerTags: ei.redDangerTags ?? 'NA',
+      adjoiningHazardous: ei.adjoiningHazardous ?? 'NA',
+      others: (ei.others ?? '').trim().slice(0, 200),
+      isolatorName: (ei.isolatorName ?? '').trim().slice(0, 80),
+      ensuredIsolated: ei.ensuredIsolated === 'NO' ? 'NO' : 'YES',
+      hasIsolatorSig,
+      itemFreeOfFlammable: ei.itemFreeOfFlammable ?? 'NA',
+      surroundingProtected: ei.surroundingProtected === 'NO' ? 'NO' : 'YES',
+      fireWatcherName: (ei.fireWatcherName ?? '').trim().slice(0, 80),
+    },
+    ppeOthersCol1: (raw.ppeOthersCol1 ?? '').trim().slice(0, 100),
+    ppeOthersCol2: (raw.ppeOthersCol2 ?? '').trim().slice(0, 100),
+    ppeOthersCol3: (raw.ppeOthersCol3 ?? '').trim().slice(0, 100),
+    ppeOthersCol4: (raw.ppeOthersCol4 ?? '').trim().slice(0, 100),
+    ppeOthersCol5: (raw.ppeOthersCol5 ?? '').trim().slice(0, 100),
+    foodSafety: {
+      ingredientsNearby: fs.ingredientsNearby === 'YES' ? 'YES' : 'NO',
+      areaCovered: fs.areaCovered ?? 'NA',
+      tarpaulinClean: fs.tarpaulinClean ?? 'NA',
+      crossContamination: fs.crossContamination ?? 'NA',
+    },
+    postIsolation: {
+      transitLotoRequired: pi.transitLotoRequired === 'YES' ? 'YES' : 'NO',
+      transitLotoLockNo: (pi.transitLotoLockNo ?? '').trim().slice(0, 50),
+      transitLotoAppliedBy: (pi.transitLotoAppliedBy ?? '').trim().slice(0, 80),
+      transitLotoDateTime: (pi.transitLotoDateTime ?? '').trim().slice(0, 50),
+      equipmentLotoLockNo: (pi.equipmentLotoLockNo ?? '').trim().slice(0, 50),
+      equipmentLotoRemovedBy: (pi.equipmentLotoRemovedBy ?? '').trim().slice(0, 80),
+      equipmentLotoDateTime: (pi.equipmentLotoDateTime ?? '').trim().slice(0, 50),
+      lotoRestored: pi.lotoRestored ?? 'NA',
+      ...(pi.criticalChecksDone ? { criticalChecksDone: pi.criticalChecksDone } : {}),
+      handedBackBy: (pi.handedBackBy ?? '').trim().slice(0, 80),
+      closedBy: (pi.closedBy ?? '').trim().slice(0, 80),
+    },
+  };
+}
+
+function sanitizeConfinedForm(raw: ConfinedPermitFormData, hasIsolatorSig: boolean): ConfinedPermitFormData {
+  const iso = raw.isolation ?? {};
+  const chk = raw.checks ?? {};
+  const gas = raw.gasTest ?? {};
+  const hb = raw.handBack ?? {};
+  const workers = (raw.workingPersons ?? []).map((w) => w.trim().slice(0, 80)).filter(Boolean).slice(0, 4);
+  const logRows = (raw.entryExitLog ?? [])
+    .map((r) => ({
+      name: (r.name ?? '').trim().slice(0, 60),
+      entryTime: (r.entryTime ?? '').trim().slice(0, 20),
+      exitTime: (r.exitTime ?? '').trim().slice(0, 20),
+      turnNo: (r.turnNo ?? '').trim().slice(0, 15),
+      workingCondition: (r.workingCondition ?? '').trim().slice(0, 60),
+    }))
+    .filter((r) => r.name.length > 0)
+    .slice(0, 15);
+
+  return {
+    docId: (raw.docId || 'BRIT/EHS/LEVEL III / OCP-33').slice(0, 60),
+    plantOperating: raw.plantOperating === 'YES' ? 'YES' : 'NO',
+    confinedSpaceDesc: (raw.confinedSpaceDesc ?? '').trim().slice(0, 200),
+    isolation: {
+      elecNormalSupply: iso.elecNormalSupply ?? 'NA',
+      elecBackupSupply: iso.elecBackupSupply ?? 'NA',
+      elecFusesPulled: iso.elecFusesPulled ?? 'NA',
+      elecLockTagNo: (iso.elecLockTagNo ?? '').trim().slice(0, 60),
+      mechBeltsRemoved: iso.mechBeltsRemoved ?? 'NA',
+      mechCouplingDisengaged: iso.mechCouplingDisengaged ?? 'NA',
+      mechOther: iso.mechOther ?? 'NA',
+      mechOtherDetail: (iso.mechOtherDetail ?? '').trim().slice(0, 120),
+      mechLockTagNo: (iso.mechLockTagNo ?? '').trim().slice(0, 60),
+      immobRotatingPart: iso.immobRotatingPart ?? 'NA',
+      immobPotentialRoll: iso.immobPotentialRoll ?? 'NA',
+      immobOther: iso.immobOther ?? 'NA',
+      procLineBlind: iso.procLineBlind ?? 'NA',
+      procBlindsCount: (iso.procBlindsCount ?? '').trim().slice(0, 60),
+      procBrokenSpread: iso.procBrokenSpread ?? 'NA',
+      procDoubleBlockBleed: iso.procDoubleBlockBleed ?? 'NA',
+      procOrificeStipulated: iso.procOrificeStipulated ?? 'NA',
+      procLotoLocksTags: iso.procLotoLocksTags ?? 'NA',
+      procLotoDetails: (iso.procLotoDetails ?? '').trim().slice(0, 140),
+      isolatorName: (iso.isolatorName ?? '').trim().slice(0, 80),
+      hasIsolatorSig,
+    },
+    checks: {
+      washedPurgedFreeOfToxic: chk.washedPurgedFreeOfToxic ?? 'NA',
+      residualMaterialsRemoved: chk.residualMaterialsRemoved ?? 'NA',
+      lowVoltageLighting24V: chk.lowVoltageLighting24V ?? 'NA',
+      manholeWatchAssigned: chk.manholeWatchAssigned ?? 'NA',
+      manholeWatchName: (chk.manholeWatchName ?? raw.holeWatcherName ?? '').trim().slice(0, 80),
+      surroundingConditionsSafe: chk.surroundingConditionsSafe ?? 'NA',
+    },
+    gasTest: {
+      combustiblesLel: (gas.combustiblesLel ?? '').trim().slice(0, 25),
+      combustiblesSafe: gas.combustiblesSafe ?? 'NA',
+      toxicLevel: (gas.toxicLevel ?? '').trim().slice(0, 40),
+      toxicSafe: gas.toxicSafe ?? 'NA',
+      oxygenPct: (gas.oxygenPct ?? '').trim().slice(0, 25),
+      oxygenSafe: gas.oxygenSafe ?? 'NA',
+    },
+    rescuePlanAttached: raw.rescuePlanAttached === 'NO' ? 'NO' : 'YES',
+    rescuePlanUnderstood: raw.rescuePlanUnderstood === 'NO' ? 'NO' : 'YES',
+    availableFrom: (raw.availableFrom ?? '').trim().slice(0, 30),
+    availableUpTo: (raw.availableUpTo ?? '').trim().slice(0, 30),
+    workingPersons: workers,
+    holeWatcherName: (raw.holeWatcherName ?? chk.manholeWatchName ?? '').trim().slice(0, 80),
+    entryExitLog: logRows,
+    handBack: {
+      handedOverBy: (hb.handedOverBy ?? '').trim().slice(0, 80),
+      cancelledBy: (hb.cancelledBy ?? '').trim().slice(0, 80),
+    },
+  };
+}
 
 export interface CreatePermitInput {
   permitType: PermitType;
@@ -63,6 +349,11 @@ export interface CreatePermitInput {
   areaPhoto: PreparedPhoto;
   issuerSignature?: PreparedPhoto | null;
   receiverSignature?: PreparedPhoto | null;
+  isolatorSignature?: PreparedPhoto | null;
+  generalForm?: GeneralPermitFormData;
+  heightForm?: HeightPermitFormData;
+  hotForm?: HotPermitFormData;
+  confinedForm?: ConfinedPermitFormData;
 }
 
 export function getEffectiveStatus(permit: PermitRecord, nowMs: number = Date.now()): EffectiveStatus {
@@ -146,6 +437,11 @@ export function mapPermitDoc(id: string, data: Record<string, unknown>): PermitR
     hasAreaPhoto: Boolean(data.hasAreaPhoto),
     hasIssuerSig: Boolean(data.hasIssuerSig),
     hasReceiverSig: Boolean(data.hasReceiverSig),
+    hasIsolatorSig: Boolean(data.hasIsolatorSig),
+    generalForm: data.generalForm ? (data.generalForm as GeneralPermitFormData) : undefined,
+    heightForm: data.heightForm ? (data.heightForm as HeightPermitFormData) : undefined,
+    hotForm: data.hotForm ? (data.hotForm as HotPermitFormData) : undefined,
+    confinedForm: data.confinedForm ? (data.confinedForm as ConfinedPermitFormData) : undefined,
     lotoRef: String(data.lotoRef ?? 'evidence/loto'),
     areaRef: String(data.areaRef ?? 'evidence/area'),
     issuedAt: (data.issuedAt as Timestamp | null) ?? null,
@@ -234,6 +530,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
       const areaDocRef = doc(db, 'permits', generatedNumber, 'evidence', 'area');
       const hasIssuerSig = Boolean(input.issuerSignature?.dataUrl);
       const hasReceiverSig = Boolean(input.receiverSignature?.dataUrl);
+      const hasIsolatorSig = Boolean(input.isolatorSignature?.dataUrl);
 
       const lotoRefValue = input.lotoPhoto.dataUrl.startsWith('/src/assets/images/')
         ? input.lotoPhoto.dataUrl.slice(0, 200)
@@ -280,6 +577,19 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         hasAreaPhoto: true,
         hasIssuerSig,
         hasReceiverSig,
+        hasIsolatorSig,
+        ...(input.permitType === PermitType.GENERAL_WORK && input.generalForm
+          ? { generalForm: sanitizeGeneralForm(input.generalForm, hasIsolatorSig) }
+          : {}),
+        ...(input.permitType === PermitType.HEIGHT_WORK && input.heightForm
+          ? { heightForm: sanitizeHeightForm(input.heightForm, hasIsolatorSig) }
+          : {}),
+        ...(input.permitType === PermitType.HOT_WORK && input.hotForm
+          ? { hotForm: sanitizeHotForm(input.hotForm, hasIsolatorSig) }
+          : {}),
+        ...(input.permitType === PermitType.CONFINED_SPACE && input.confinedForm
+          ? { confinedForm: sanitizeConfinedForm(input.confinedForm, hasIsolatorSig) }
+          : {}),
         lotoRef: lotoRefValue,
         areaRef: areaRefValue,
         issuedAt: serverTimestamp(),
@@ -332,6 +642,19 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
           dataUrl: input.receiverSignature.dataUrl,
           fileName: input.receiverSignature.fileName.slice(0, 120),
           sizeBytes: Math.max(0, Math.min(FIELD_LIMITS.evidenceMaxBytes, Math.round(input.receiverSignature.sizeBytes))),
+          capturedAt: serverTimestamp(),
+          uploadedByUid: OPEN_ACCESS_UID,
+        });
+      }
+
+      if (input.isolatorSignature?.dataUrl) {
+        const isolatorSigRef = doc(db, 'permits', generatedNumber, 'evidence', 'isolator_sig');
+        tx.set(isolatorSigRef, {
+          permitId: generatedNumber,
+          photoType: 'isolator_sig',
+          dataUrl: input.isolatorSignature.dataUrl,
+          fileName: input.isolatorSignature.fileName.slice(0, 120),
+          sizeBytes: Math.max(0, Math.min(FIELD_LIMITS.evidenceMaxBytes, Math.round(input.isolatorSignature.sizeBytes))),
           capturedAt: serverTimestamp(),
           uploadedByUid: OPEN_ACCESS_UID,
         });
@@ -545,13 +868,15 @@ export async function fetchPermitEvidence(permitId: string): Promise<{
   area: EvidencePhotoDoc | null;
   issuerSig: EvidencePhotoDoc | null;
   receiverSig: EvidencePhotoDoc | null;
+  isolatorSig: EvidencePhotoDoc | null;
 }> {
   try {
-    const [lotoSnap, areaSnap, issuerSigSnap, receiverSigSnap] = await Promise.all([
+    const [lotoSnap, areaSnap, issuerSigSnap, receiverSigSnap, isolatorSigSnap] = await Promise.all([
       getDoc(doc(db, 'permits', permitId, 'evidence', 'loto')),
       getDoc(doc(db, 'permits', permitId, 'evidence', 'area')),
       getDoc(doc(db, 'permits', permitId, 'evidence', 'issuer_sig')),
       getDoc(doc(db, 'permits', permitId, 'evidence', 'receiver_sig')),
+      getDoc(doc(db, 'permits', permitId, 'evidence', 'isolator_sig')),
     ]);
 
     return {
@@ -559,6 +884,7 @@ export async function fetchPermitEvidence(permitId: string): Promise<{
       area: areaSnap.exists() ? (areaSnap.data() as EvidencePhotoDoc) : null,
       issuerSig: issuerSigSnap.exists() ? (issuerSigSnap.data() as EvidencePhotoDoc) : null,
       receiverSig: receiverSigSnap.exists() ? (receiverSigSnap.data() as EvidencePhotoDoc) : null,
+      isolatorSig: isolatorSigSnap.exists() ? (isolatorSigSnap.data() as EvidencePhotoDoc) : null,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `permits/${permitId}/evidence`);

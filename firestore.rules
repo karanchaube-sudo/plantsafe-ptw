@@ -45,7 +45,23 @@ service cloud.firestore {
           'blower_ventilation',
           'safety_goggles',
           'reflective_jacket',
-          'hand_gloves'
+          'hand_gloves',
+          'face_shield',
+          'pvc_gloves',
+          'material_handling_gloves',
+          'ear_muff',
+          'dust_mask',
+          'respirator',
+          'safety_harness',
+          'rubber_gum_boots',
+          'heat_resistant_sleeves',
+          'ear_plug',
+          'lifting_device',
+          'ventilation_natural',
+          'cs_scaffolding',
+          'hookah_airline',
+          'canister_mask',
+          'cartridge_mask'
         ]);
     }
 
@@ -126,6 +142,11 @@ service cloud.firestore {
         data.hasAreaPhoto is bool && data.hasAreaPhoto == true &&
         (!('hasIssuerSig' in data) || data.hasIssuerSig is bool) &&
         (!('hasReceiverSig' in data) || data.hasReceiverSig is bool) &&
+        (!('hasIsolatorSig' in data) || data.hasIsolatorSig is bool) &&
+        (!('generalForm' in data) || (data.generalForm is map && data.generalForm.size() <= 12)) &&
+        (!('heightForm' in data) || (data.heightForm is map && data.heightForm.size() <= 22)) &&
+        (!('hotForm' in data) || (data.hotForm is map && data.hotForm.size() <= 18)) &&
+        (!('confinedForm' in data) || (data.confinedForm is map && data.confinedForm.size() <= 18)) &&
         data.lotoRef is string && data.lotoRef.size() >= 1 && data.lotoRef.size() <= 200 &&
         data.areaRef is string && data.areaRef.size() >= 1 && data.areaRef.size() <= 200 &&
         data.issuedAt is timestamp &&
@@ -163,7 +184,7 @@ service cloud.firestore {
           'locationArea', 'machineNumber', 'workDescription', 'issuerName', 'issuerEmail', 'issuingDepartment', 'receiverName', 'receiverContractor',
           'ppeCheckedIds', 'customPpeItems', 'ppeTotalCount', 'precautionsCheckedIds',
           'customPrecautions', 'fireWatchName', 'hasLotoPhoto', 'hasAreaPhoto',
-          'hasIssuerSig', 'hasReceiverSig',
+          'hasIssuerSig', 'hasReceiverSig', 'hasIsolatorSig', 'generalForm', 'heightForm', 'hotForm', 'confinedForm',
           'lotoRef', 'areaRef', 'issuedAt', 'expiresAt', 'createdAt', 'updatedAt', 'createdByUid',
           'closedAt', 'closedByUid', 'closedByName', 'closingRemarks',
           'approvalStatus', 'approverRole', 'approvedAt', 'approvedByUid', 'approvedByName', 'approvalRemarks'
@@ -256,7 +277,8 @@ service cloud.firestore {
         existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/loto) &&
         existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/area) &&
         (!('hasIssuerSig' in incoming()) || incoming().hasIssuerSig == false || existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/issuer_sig)) &&
-        (!('hasReceiverSig' in incoming()) || incoming().hasReceiverSig == false || existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/receiver_sig));
+        (!('hasReceiverSig' in incoming()) || incoming().hasReceiverSig == false || existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/receiver_sig)) &&
+        (!('hasIsolatorSig' in incoming()) || incoming().hasIsolatorSig == false || existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/isolator_sig));
 
       allow update: if isValidId(permitId) &&
         isValidPermit(incoming()) &&
@@ -323,7 +345,7 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly([
               'permitType', 'shift', 'approverRole', 'locationArea', 'machineNumber', 'workDescription',
               'issuerName', 'issuingDepartment', 'receiverName', 'receiverContractor', 'ppeCheckedIds', 'customPpeItems',
-              'ppeTotalCount', 'precautionsCheckedIds', 'customPrecautions', 'fireWatchName', 'updatedAt'
+              'ppeTotalCount', 'precautionsCheckedIds', 'customPrecautions', 'fireWatchName', 'generalForm', 'heightForm', 'hotForm', 'confinedForm', 'updatedAt'
             ])
           )
         );
@@ -334,11 +356,11 @@ service cloud.firestore {
       // Evidence Subcollection (LOTO & Area Condition Photos)
       // ----------------------------------------------------------------
       match /evidence/{photoType} {
-        allow get: if isValidId(permitId) && photoType in ['loto', 'area', 'issuer_sig', 'receiver_sig'];
+        allow get: if isValidId(permitId) && photoType in ['loto', 'area', 'issuer_sig', 'receiver_sig', 'isolator_sig'];
         allow list: if false;
 
         allow create: if isValidId(permitId) &&
-          photoType in ['loto', 'area', 'issuer_sig', 'receiver_sig'] &&
+          photoType in ['loto', 'area', 'issuer_sig', 'receiver_sig', 'isolator_sig'] &&
           isValidEvidence(incoming(), permitId, photoType) &&
           existsAfter(/databases/$(database)/documents/permits/$(permitId));
 

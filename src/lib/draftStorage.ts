@@ -1,4 +1,12 @@
-import type { PermitType, PreparedPhoto, ShiftCode } from '@/src/types/ptw';
+import type {
+  ConfinedPermitFormData,
+  GeneralPermitFormData,
+  HeightPermitFormData,
+  HotPermitFormData,
+  PermitType,
+  PreparedPhoto,
+  ShiftCode,
+} from '@/src/types/ptw';
 
 const DRAFT_STORAGE_KEY = 'britannia_ptw_draft_v1';
 
@@ -28,6 +36,11 @@ export interface PermitDraftData {
   areaPhoto: PreparedPhoto | null;
   issuerSignature?: PreparedPhoto | null;
   receiverSignature?: PreparedPhoto | null;
+  isolatorSignature?: PreparedPhoto | null;
+  generalForm?: GeneralPermitFormData;
+  heightForm?: HeightPermitFormData;
+  hotForm?: HotPermitFormData;
+  confinedForm?: ConfinedPermitFormData;
   savedAt: string;
 }
 
@@ -49,6 +62,7 @@ export function savePermitDraft(
         areaPhoto: null,
         issuerSignature: null,
         receiverSignature: null,
+        isolatorSignature: null,
       };
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(textOnlyPayload));
       return { ok: true, photosSkipped: true, savedAt };

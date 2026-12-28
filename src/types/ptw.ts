@@ -33,6 +33,244 @@ export enum ApprovalStatus {
 }
 
 export type ApproverRole = 'EHS' | 'Line Incharge';
+export type YesNo = 'YES' | 'NO';
+export type YesNoNa = 'YES' | 'NO' | 'NA';
+
+export interface GeneralPermitFormData {
+  docId: string;
+  infoToConcernedDept?: YesNo;
+  workingPersons?: string[];
+  energyIsolation: {
+    normalSupply?: YesNoNa;
+    backupSupply?: YesNoNa;
+    electricalLockNo?: string;
+    processIsolated?: YesNoNa;
+    processLockNo?: string;
+    redDangerTags?: YesNoNa;
+    areaCleaned?: YesNoNa;
+    adjoiningHazardous?: YesNoNa;
+    sparkToolsAllowed?: YesNoNa;
+    others?: string;
+    isolatorName?: string;
+    ensuredIsolated?: YesNo;
+    hasIsolatorSig?: boolean;
+  };
+  lineBreaking?: Record<string, YesNoNa>;
+  excavation?: Record<string, YesNoNa>;
+  materialMovement?: Record<string, YesNoNa>;
+  foodSafety?: {
+    ingredientsNearby?: YesNo;
+    areaCovered?: YesNoNa;
+    tarpaulinClean?: YesNoNa;
+    crossContamination?: YesNoNa;
+  };
+  postIsolation?: {
+    pressedStartButton?: YesNoNa;
+    fieldInspectionDone?: YesNoNa;
+    readPermitFirstAid?: YesNo;
+    transitLotoRequired?: YesNo;
+    transitLotoLockNo?: string;
+    transitLotoAppliedBy?: string;
+    equipmentLotoLockNo?: string;
+    lotoRestored?: YesNo;
+    criticalChecksDone?: YesNo;
+  };
+}
+
+export interface HeightPermitFormData {
+  docId: string;
+  infoToConcernedDept?: YesNo;
+  jobExecutionIncharge?: string;
+  workingPersons?: string[];
+  energyIsolation: {
+    normalSupply?: YesNoNa;
+    backupSupply?: YesNoNa;
+    electricalLockNo?: string;
+    processIsolated?: YesNoNa;
+    processLockNo?: string;
+    redDangerTags?: YesNoNa;
+    areaCleaned?: YesNoNa;
+    adjoiningHazardous?: YesNoNa;
+    sparkToolsAllowed?: YesNoNa;
+    others?: string;
+    isolatorName?: string;
+    ensuredIsolated?: YesNo;
+    hasIsolatorSig?: boolean;
+  };
+  hazards?: Record<string, YesNoNa>;
+  otherHazards?: string;
+  ppeOthersCol1?: string;
+  ppeOthersCol2?: string;
+  ppeOthersCol3?: string;
+  jsa?: {
+    conducted?: YesNo;
+    trainingGiven?: YesNo;
+  };
+  accessEquipment?: {
+    ladder?: YesNo;
+    scaffolding?: YesNo;
+    liftingEquipments?: YesNo;
+    others?: string;
+  };
+  ladderChecks?: Record<string, YesNoNa>;
+  scaffoldErectedBy?: string;
+  scaffoldChecks?: Record<string, YesNoNa>;
+  liftingNotes?: string;
+  loneWorkingEnsured?: YesNo;
+  foodSafety?: {
+    ingredientsNearby?: YesNo;
+    areaCovered?: YesNoNa;
+    tarpaulinClean?: YesNoNa;
+    crossContamination?: YesNoNa;
+  };
+  postIsolation?: {
+    pressedStartButton?: YesNoNa;
+    electricallyMechanicallyIsolated?: YesNoNa;
+    fieldInspectionDone?: YesNoNa;
+    understoodWorkAndRisk?: YesNo;
+    transitLotoRequired?: YesNo;
+    transitLotoLockNo?: string;
+    transitLotoAppliedBy?: string;
+    transitLotoDateTime?: string;
+    equipmentLotoLockNo?: string;
+    equipmentLotoRemovedBy?: string;
+    equipmentLotoDateTime?: string;
+    lotoRestored?: YesNoNa;
+    criticalChecksDone?: YesNo;
+    handedOverBy?: string;
+    closedBy?: string;
+  };
+}
+
+export interface HotPermitFormData {
+  docId: string;
+  infoToConcernedDept?: YesNo;
+  workingPersons?: string[];
+  jobWithoutFlame?: YesNo;
+  flameTypes?: string[];
+  otherFlameDetail?: string;
+  preFlame?: {
+    containsFlammable?: YesNoNa;
+    flammableMaterial?: string;
+    lineIsolatedBlind?: YesNoNa;
+    cleanOpenDrains?: YesNoNa;
+    cleanExhaustVents?: YesNoNa;
+    cleanSurroundingArea?: YesNoNa;
+    provisionsMade?: string;
+    windDirectionConsidered?: YesNo;
+    lelValue?: string;
+    uelValue?: string;
+    wf_water_hose?: YesNoNa;
+    wf_extinguisher?: YesNoNa;
+    wf_drains_protected?: YesNoNa;
+    wf_cabling_protected?: YesNoNa;
+    wf_structure_protected?: YesNoNa;
+    wf_isolation_required?: YesNoNa;
+  };
+  energyIsolation: {
+    normalSupply?: YesNoNa;
+    backupSupply?: YesNoNa;
+    lockNo?: string;
+    processIsolated?: YesNoNa;
+    redDangerTags?: YesNoNa;
+    adjoiningHazardous?: YesNoNa;
+    others?: string;
+    isolatorName?: string;
+    ensuredIsolated?: YesNo;
+    hasIsolatorSig?: boolean;
+    itemFreeOfFlammable?: YesNoNa;
+    surroundingProtected?: YesNo;
+    fireWatcherName?: string;
+  };
+  ppeOthersCol1?: string;
+  ppeOthersCol2?: string;
+  ppeOthersCol3?: string;
+  ppeOthersCol4?: string;
+  ppeOthersCol5?: string;
+  foodSafety?: {
+    ingredientsNearby?: YesNo;
+    areaCovered?: YesNoNa;
+    tarpaulinClean?: YesNoNa;
+    crossContamination?: YesNoNa;
+  };
+  postIsolation?: {
+    transitLotoRequired?: YesNo;
+    transitLotoLockNo?: string;
+    transitLotoAppliedBy?: string;
+    transitLotoDateTime?: string;
+    equipmentLotoLockNo?: string;
+    equipmentLotoRemovedBy?: string;
+    equipmentLotoDateTime?: string;
+    lotoRestored?: YesNoNa;
+    criticalChecksDone?: YesNo;
+    handedBackBy?: string;
+    closedBy?: string;
+  };
+}
+
+export interface ConfinedEntryExitRow {
+  name: string;
+  entryTime?: string;
+  exitTime?: string;
+  turnNo?: string;
+  workingCondition?: string;
+}
+
+export interface ConfinedPermitFormData {
+  docId: string;
+  plantOperating?: YesNo;
+  confinedSpaceDesc?: string;
+  isolation: {
+    elecNormalSupply?: YesNoNa;
+    elecBackupSupply?: YesNoNa;
+    elecFusesPulled?: YesNoNa;
+    elecLockTagNo?: string;
+    mechBeltsRemoved?: YesNoNa;
+    mechCouplingDisengaged?: YesNoNa;
+    mechOther?: YesNoNa;
+    mechOtherDetail?: string;
+    mechLockTagNo?: string;
+    immobRotatingPart?: YesNoNa;
+    immobPotentialRoll?: YesNoNa;
+    immobOther?: YesNoNa;
+    procLineBlind?: YesNoNa;
+    procBlindsCount?: string;
+    procBrokenSpread?: YesNoNa;
+    procDoubleBlockBleed?: YesNoNa;
+    procOrificeStipulated?: YesNoNa;
+    procLotoLocksTags?: YesNoNa;
+    procLotoDetails?: string;
+    isolatorName?: string;
+    hasIsolatorSig?: boolean;
+  };
+  checks: {
+    washedPurgedFreeOfToxic?: YesNoNa;
+    residualMaterialsRemoved?: YesNoNa;
+    lowVoltageLighting24V?: YesNoNa;
+    manholeWatchAssigned?: YesNoNa;
+    manholeWatchName?: string;
+    surroundingConditionsSafe?: YesNoNa;
+  };
+  gasTest: {
+    combustiblesLel?: string;
+    combustiblesSafe?: YesNoNa;
+    toxicLevel?: string;
+    toxicSafe?: YesNoNa;
+    oxygenPct?: string;
+    oxygenSafe?: YesNoNa;
+  };
+  rescuePlanAttached?: YesNo;
+  rescuePlanUnderstood?: YesNo;
+  availableFrom?: string;
+  availableUpTo?: string;
+  workingPersons?: string[];
+  holeWatcherName?: string;
+  entryExitLog?: ConfinedEntryExitRow[];
+  handBack?: {
+    handedOverBy?: string;
+    cancelledBy?: string;
+  };
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -111,6 +349,11 @@ export interface PermitRecord {
   hasAreaPhoto: boolean;
   hasIssuerSig?: boolean;
   hasReceiverSig?: boolean;
+  hasIsolatorSig?: boolean;
+  generalForm?: GeneralPermitFormData;
+  heightForm?: HeightPermitFormData;
+  hotForm?: HotPermitFormData;
+  confinedForm?: ConfinedPermitFormData;
   lotoRef: string;
   areaRef: string;
   issuedAt: Timestamp | null;
@@ -132,7 +375,7 @@ export interface PermitRecord {
 
 export interface EvidencePhotoDoc {
   permitId: string;
-  photoType: 'loto' | 'area' | 'issuer_sig' | 'receiver_sig';
+  photoType: 'loto' | 'area' | 'issuer_sig' | 'receiver_sig' | 'isolator_sig';
   dataUrl: string;
   fileName: string;
   sizeBytes: number;

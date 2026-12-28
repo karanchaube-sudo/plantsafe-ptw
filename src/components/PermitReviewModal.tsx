@@ -12,6 +12,10 @@ import {
 } from 'lucide-react';
 import { PERMIT_TYPES, formatShiftLabel } from '@/src/constants/ptw';
 import { exportPermitPdf, type PdfPermitData } from '@/src/lib/exportPdf';
+import { GeneralPermitSummaryView } from '@/src/components/GeneralPermitSummaryView';
+import { HeightPermitSummaryView } from '@/src/components/HeightPermitSummaryView';
+import { HotPermitSummaryView } from '@/src/components/HotPermitSummaryView';
+import { ConfinedPermitSummaryView } from '@/src/components/ConfinedPermitSummaryView';
 
 interface PermitReviewModalProps {
   data: PdfPermitData | null;
@@ -278,6 +282,34 @@ export function PermitReviewModal({
                 ))}
               </div>
             </div>
+
+            {data.generalForm && (
+              <GeneralPermitSummaryView
+                data={data.generalForm}
+                isolatorSigSrc={data.isolatorSignatureSrc}
+              />
+            )}
+
+            {data.heightForm && (
+              <HeightPermitSummaryView
+                data={data.heightForm}
+                isolatorSigSrc={data.isolatorSignatureSrc}
+              />
+            )}
+
+            {data.hotForm && (
+              <HotPermitSummaryView
+                data={data.hotForm}
+                isolatorSigSrc={data.isolatorSignatureSrc}
+              />
+            )}
+
+            {data.confinedForm && (
+              <ConfinedPermitSummaryView
+                data={data.confinedForm}
+                isolatorSigSrc={data.isolatorSignatureSrc}
+              />
+            )}
 
             {/* LOTO & Area Condition Photos */}
             <div>

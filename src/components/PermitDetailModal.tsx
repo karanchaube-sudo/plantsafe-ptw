@@ -25,6 +25,10 @@ import {
 } from '@/src/lib/ptwService';
 import type { SmsPermitSummary } from '@/src/lib/smsUtils';
 import { StatusBadge } from '@/src/components/StatusBadge';
+import { GeneralPermitSummaryView } from '@/src/components/GeneralPermitSummaryView';
+import { HeightPermitSummaryView } from '@/src/components/HeightPermitSummaryView';
+import { HotPermitSummaryView } from '@/src/components/HotPermitSummaryView';
+import { ConfinedPermitSummaryView } from '@/src/components/ConfinedPermitSummaryView';
 import {
   ApprovalStatus,
   PermitStatus,
@@ -53,6 +57,7 @@ export function PermitDetailModal({
   const [areaDoc, setAreaDoc] = useState<EvidencePhotoDoc | null>(null);
   const [issuerSigDoc, setIssuerSigDoc] = useState<EvidencePhotoDoc | null>(null);
   const [receiverSigDoc, setReceiverSigDoc] = useState<EvidencePhotoDoc | null>(null);
+  const [isolatorSigDoc, setIsolatorSigDoc] = useState<EvidencePhotoDoc | null>(null);
   const [receiverMobile, setReceiverMobile] = useState<string>('');
   const [approverMobile, setApproverMobile] = useState<string>('');
   const [loadingPhotos, setLoadingPhotos] = useState(false);
@@ -70,6 +75,7 @@ export function PermitDetailModal({
       setAreaDoc(null);
       setIssuerSigDoc(null);
       setReceiverSigDoc(null);
+      setIsolatorSigDoc(null);
       setReceiverMobile('');
       setApproverMobile('');
       setZoomPhoto(null);
@@ -90,6 +96,7 @@ export function PermitDetailModal({
           setAreaDoc(res.area);
           setIssuerSigDoc(res.issuerSig);
           setReceiverSigDoc(res.receiverSig);
+          setIsolatorSigDoc(res.isolatorSig);
         }
       })
       .catch((err) => {
@@ -159,6 +166,7 @@ export function PermitDetailModal({
       let resolvedAreaSrc = areaSrc;
       let resolvedIssuerSigSrc = issuerSigDoc?.dataUrl || null;
       let resolvedReceiverSigSrc = receiverSigDoc?.dataUrl || null;
+      let resolvedIsolatorSigSrc = isolatorSigDoc?.dataUrl || null;
       let resolvedLotoName = lotoDoc?.fileName;
       let resolvedAreaName = areaDoc?.fileName;
 
@@ -166,13 +174,15 @@ export function PermitDetailModal({
         !resolvedLotoSrc ||
         !resolvedAreaSrc ||
         (permit.hasIssuerSig && !resolvedIssuerSigSrc) ||
-        (permit.hasReceiverSig && !resolvedReceiverSigSrc)
+        (permit.hasReceiverSig && !resolvedReceiverSigSrc) ||
+        (permit.hasIsolatorSig && !resolvedIsolatorSigSrc)
       ) {
         const res = await fetchPermitEvidence(permit.id);
         resolvedLotoSrc = resolvedLotoSrc || res.loto?.dataUrl || null;
         resolvedAreaSrc = resolvedAreaSrc || res.area?.dataUrl || null;
         resolvedIssuerSigSrc = resolvedIssuerSigSrc || res.issuerSig?.dataUrl || null;
         resolvedReceiverSigSrc = resolvedReceiverSigSrc || res.receiverSig?.dataUrl || null;
+        resolvedIsolatorSigSrc = resolvedIsolatorSigSrc || res.isolatorSig?.dataUrl || null;
         resolvedLotoName = resolvedLotoName || res.loto?.fileName;
         resolvedAreaName = resolvedAreaName || res.area?.fileName;
       }
@@ -224,6 +234,11 @@ export function PermitDetailModal({
         areaPhotoSrc: resolvedAreaSrc,
         issuerSignatureSrc: resolvedIssuerSigSrc,
         receiverSignatureSrc: resolvedReceiverSigSrc,
+        isolatorSignatureSrc: resolvedIsolatorSigSrc,
+        generalForm: permit.generalForm,
+        heightForm: permit.heightForm,
+        hotForm: permit.hotForm,
+        confinedForm: permit.confinedForm,
         lotoFileName: resolvedLotoName,
         areaFileName: resolvedAreaName,
         closedByName: permit.closedByName,
@@ -670,6 +685,38 @@ export function PermitDetailModal({
                 ))}
               </div>
             </div>
+
+            {/* General / Cold Work Official Form Section (BRIT/LKO/EHS/LEVEL 4 F-43) */}
+            {permit.generalForm && (
+              <GeneralPermitSummaryView
+                data={permit.generalForm}
+                isolatorSigSrc={isolatorSigDoc?.dataUrl ?? null}
+              />
+            )}
+
+            {/* Work at Height Official Form Section (BRIT/LKO/EHS/LEVEL 4 F-43) */}
+            {permit.heightForm && (
+              <HeightPermitSummaryView
+                data={permit.heightForm}
+                isolatorSigSrc={isolatorSigDoc?.dataUrl ?? null}
+              />
+            )}
+
+            {/* Hot Work Official Form Section (BRIT/LKO/EHS/LEVEL 4 F-43) */}
+            {permit.hotForm && (
+              <HotPermitSummaryView
+                data={permit.hotForm}
+                isolatorSigSrc={isolatorSigDoc?.dataUrl ?? null}
+              />
+            )}
+
+            {/* Confined Space Entry Official Form Section (BRIT/EHS/LEVEL III / OCP-33) */}
+            {permit.confinedForm && (
+              <ConfinedPermitSummaryView
+                data={permit.confinedForm}
+                isolatorSigSrc={isolatorSigDoc?.dataUrl ?? null}
+              />
+            )}
 
             {/* Full-Size LOTO & Work Area Evidence Photos */}
             <div>

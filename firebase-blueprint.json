@@ -146,6 +146,26 @@
           "type": "boolean",
           "description": "Indicates digital signature of the permit receiver was captured and stored."
         },
+        "hasIsolatorSig": {
+          "type": "boolean",
+          "description": "Indicates optional digital signature of the energy isolator was captured and stored."
+        },
+        "generalForm": {
+          "type": "object",
+          "description": "Structured BRIT/LKO/EHS/LEVEL 4 F-43 General/Cold Work Permit checklist (energy isolation, line breaking, excavation, material movement, food safety, post-isolation)."
+        },
+        "heightForm": {
+          "type": "object",
+          "description": "Structured BRIT/LKO/EHS/LEVEL 4 F-43 Work at Height Permit checklist (energy isolation, hazards, JSA, ladder/scaffolding/lifting checks, lone working, food safety, transit LOTO, hand over)."
+        },
+        "hotForm": {
+          "type": "object",
+          "description": "Structured BRIT/LKO/EHS/LEVEL 4 F-43 Hot Work Permit checklist (flame types, pre-flame & gas test, while-flame A-F, energy isolation & fire watcher, food safety, transit LOTO, hand back)."
+        },
+        "confinedForm": {
+          "type": "object",
+          "description": "Structured BRIT/EHS/LEVEL III / OCP-33 Confined Space Entry Permit checklist (electrical/mechanical/immobilization/process isolation, purging/lighting/manhole watch, gas test LEL/Toxic/O2, rescue plan, working team, entry/exit register, hand back)."
+        },
         "lotoRef": {
           "type": "string",
           "minLength": 1,
@@ -278,7 +298,7 @@
         },
         "photoType": {
           "type": "string",
-          "enum": ["loto", "area", "issuer_sig", "receiver_sig"],
+          "enum": ["loto", "area", "issuer_sig", "receiver_sig", "isolator_sig"],
           "description": "Evidence slot identifier."
         },
         "dataUrl": {

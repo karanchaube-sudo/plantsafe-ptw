@@ -30,7 +30,29 @@ import {
 } from '@/src/constants/ptw';
 import { PhotoCaptureField } from '@/src/components/PhotoCaptureField';
 import { SignaturePadField } from '@/src/components/SignaturePadField';
+import { GeneralPermitFormSection } from '@/src/components/GeneralPermitFormSection';
+import { HeightPermitFormSection } from '@/src/components/HeightPermitFormSection';
+import { HotPermitFormSection } from '@/src/components/HotPermitFormSection';
+import { ConfinedPermitFormSection } from '@/src/components/ConfinedPermitFormSection';
 import { PermitReviewModal } from '@/src/components/PermitReviewModal';
+import {
+  GENERAL_PPE_CATEGORIES,
+  GENERAL_PPE_MANDATORY_IDS,
+  createEmptyGeneralPermitForm,
+} from '@/src/constants/generalPermit';
+import {
+  HEIGHT_PPE_COLUMNS,
+  createEmptyHeightPermitForm,
+} from '@/src/constants/heightPermit';
+import {
+  HOT_PPE_COLUMNS,
+  createEmptyHotPermitForm,
+} from '@/src/constants/hotPermit';
+import {
+  CONFINED_PERMIT_DOC_META,
+  CONFINED_PPE_COLUMNS,
+  createEmptyConfinedPermitForm,
+} from '@/src/constants/confinedPermit';
 import { createPermit, previewNextPermitNumber } from '@/src/lib/ptwService';
 import type { PdfPermitData } from '@/src/lib/exportPdf';
 import {
@@ -53,7 +75,15 @@ import {
   normalizeBritanniaId,
   saveVerifiedBritanniaId,
 } from '@/src/lib/britId';
-import { PermitType, ShiftCode, type PreparedPhoto } from '@/src/types/ptw';
+import {
+  PermitType,
+  ShiftCode,
+  type ConfinedPermitFormData,
+  type GeneralPermitFormData,
+  type HeightPermitFormData,
+  type HotPermitFormData,
+  type PreparedPhoto,
+} from '@/src/types/ptw';
 
 interface CreatePermitViewProps {
   onCreated: (permitNumber: string, smsSummary?: SmsPermitSummary, pdfData?: PdfPermitData) => void;
@@ -105,6 +135,19 @@ export function CreatePermitView({
   const [areaPhoto, setAreaPhoto] = useState<PreparedPhoto | null>(null);
   const [issuerSignature, setIssuerSignature] = useState<PreparedPhoto | null>(null);
   const [receiverSignature, setReceiverSignature] = useState<PreparedPhoto | null>(null);
+  const [isolatorSignature, setIsolatorSignature] = useState<PreparedPhoto | null>(null);
+  const [generalForm, setGeneralForm] = useState<GeneralPermitFormData>(() =>
+    createEmptyGeneralPermitForm(),
+  );
+  const [heightForm, setHeightForm] = useState<HeightPermitFormData>(() =>
+    createEmptyHeightPermitForm(),
+  );
+  const [hotForm, setHotForm] = useState<HotPermitFormData>(() =>
+    createEmptyHotPermitForm(),
+  );
+  const [confinedForm, setConfinedForm] = useState<ConfinedPermitFormData>(() =>
+    createEmptyConfinedPermitForm(),
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [reviewData, setReviewData] = useState<PdfPermitData | null>(null);
@@ -145,6 +188,19 @@ export function CreatePermitView({
     setAreaPhoto(draft.areaPhoto || null);
     setIssuerSignature(draft.issuerSignature || null);
     setReceiverSignature(draft.receiverSignature || null);
+    setIsolatorSignature(draft.isolatorSignature || null);
+    if (draft.generalForm) {
+      setGeneralForm(draft.generalForm);
+    }
+    if (draft.heightForm) {
+      setHeightForm(draft.heightForm);
+    }
+    if (draft.hotForm) {
+      setHotForm(draft.hotForm);
+    }
+    if (draft.confinedForm) {
+      setConfinedForm(draft.confinedForm);
+    }
     setDraftSavedAt(draft.savedAt);
     setDraftNotice(`Resumed your saved draft from ${formatDraftTime(draft.savedAt)}.`);
   }, []);
@@ -177,7 +233,11 @@ export function CreatePermitView({
   function handlePermitTypeSelect(nextType: PermitType) {
     setPermitType(nextType);
     setDurationHours(PERMIT_TYPES[nextType].defaultDurationHours);
-    setCheckedPpe({});
+    if (nextType === PermitType.GENERAL_WORK) {
+      setCheckedPpe({ safety_shoes: true, hand_gloves: true });
+    } else {
+      setCheckedPpe({});
+    }
     setCheckedPrecautions({});
   }
 
@@ -194,6 +254,17 @@ export function CreatePermitView({
 
   function togglePpeItem(id: string) {
     setCheckedPpe((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  function togglePpeCategory(ids: string[]) {
+    const allSelected = ids.every((id) => checkedPpe[id]);
+    setCheckedPpe((prev) => {
+      const next = { ...prev };
+      for (const id of ids) {
+        next[id] = !allSelected;
+      }
+      return next;
+    });
   }
 
   function handleAddCustomPpe() {
@@ -375,11 +446,27 @@ export function CreatePermitView({
       customPpeItems: selectedCustomPpe,
       precautionsCheckedIds: precautionIds,
       customPrecautions: selectedCustomPrecautions,
-      fireWatchName: checkedPrecautions.ht_fire_watch ? fireWatchName.trim() : '',
+      fireWatchName:
+        permitType === PermitType.HOT_WORK
+          ? (hotForm.energyIsolation.fireWatcherName ?? fireWatchName).trim()
+          : checkedPrecautions.ht_fire_watch
+            ? fireWatchName.trim()
+            : '',
       lotoPhotoSrc: lotoPhoto.dataUrl,
       areaPhotoSrc: areaPhoto.dataUrl,
       issuerSignatureSrc: issuerSignature?.dataUrl ?? null,
       receiverSignatureSrc: receiverSignature?.dataUrl ?? null,
+      isolatorSignatureSrc:
+        permitType === PermitType.GENERAL_WORK ||
+        permitType === PermitType.HEIGHT_WORK ||
+        permitType === PermitType.HOT_WORK ||
+        permitType === PermitType.CONFINED_SPACE
+          ? isolatorSignature?.dataUrl ?? null
+          : null,
+      generalForm: permitType === PermitType.GENERAL_WORK ? generalForm : undefined,
+      heightForm: permitType === PermitType.HEIGHT_WORK ? heightForm : undefined,
+      hotForm: permitType === PermitType.HOT_WORK ? hotForm : undefined,
+      confinedForm: permitType === PermitType.CONFINED_SPACE ? confinedForm : undefined,
       lotoFileName: lotoPhoto.fileName,
       areaFileName: areaPhoto.fileName,
       isDraft,
@@ -465,6 +552,17 @@ export function CreatePermitView({
         areaPhoto,
         issuerSignature,
         receiverSignature,
+        isolatorSignature:
+          permitType === PermitType.GENERAL_WORK ||
+          permitType === PermitType.HEIGHT_WORK ||
+          permitType === PermitType.HOT_WORK ||
+          permitType === PermitType.CONFINED_SPACE
+            ? isolatorSignature
+            : null,
+        generalForm: permitType === PermitType.GENERAL_WORK ? generalForm : undefined,
+        heightForm: permitType === PermitType.HEIGHT_WORK ? heightForm : undefined,
+        hotForm: permitType === PermitType.HOT_WORK ? hotForm : undefined,
+        confinedForm: permitType === PermitType.CONFINED_SPACE ? confinedForm : undefined,
       });
       const finalPdfData = buildPdfSnapshot(createdId, false) ?? undefined;
       setReviewData(null);
@@ -532,6 +630,11 @@ export function CreatePermitView({
       areaPhoto,
       issuerSignature,
       receiverSignature,
+      isolatorSignature,
+      generalForm,
+      heightForm,
+      hotForm,
+      confinedForm,
     });
 
     if (!result.ok) {
@@ -579,6 +682,11 @@ export function CreatePermitView({
     setAreaPhoto(null);
     setIssuerSignature(null);
     setReceiverSignature(null);
+    setIsolatorSignature(null);
+    setGeneralForm(createEmptyGeneralPermitForm());
+    setHeightForm(createEmptyHeightPermitForm());
+    setHotForm(createEmptyHotPermitForm());
+    setConfinedForm(createEmptyConfinedPermitForm());
     setFieldErrors({});
     setFormError(null);
     onDraftChanged?.();
@@ -720,6 +828,626 @@ export function CreatePermitView({
             </button>
           </div>
 
+          {permitType === PermitType.GENERAL_WORK ? (
+            <div className="space-y-4">
+              {/* Mandatory Personal Protections Required (matches paper form) */}
+              <div className="rounded-lg border-2 border-slate-800 overflow-hidden">
+                <div className="bg-slate-900 text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+                  <span>MANDATORY PERSONAL PROTECTIONS REQUIRED</span>
+                  <span className="text-[11px] font-normal text-slate-300">
+                    अनिवार्य व्यक्तिगत सुरक्षा उपकरण
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-emerald-50/40">
+                  {GENERAL_PPE_MANDATORY_IDS.map((id) => {
+                    const item = activeConfig.ppeItems.find((p) => p.id === id);
+                    if (!item) return null;
+                    const checked = Boolean(checkedPpe[id]);
+                    return (
+                      <label
+                        key={id}
+                        className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-emerald-50/70 transition-colors"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePpeItem(id)}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            checked
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white border-emerald-600/60'
+                          }`}
+                        >
+                          {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <div>
+                          <div className="text-sm font-bold text-slate-900">{item.label}</div>
+                          <div className="text-[11px] text-emerald-800 font-medium">{item.detail}</div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Risk-Based Additional Protection (with category & item tick boxes) */}
+              <div className="rounded-lg border border-slate-300 overflow-hidden">
+                <div className="bg-slate-100 border-b border-slate-300 px-4 py-2 text-xs font-bold text-slate-900 flex flex-wrap items-center justify-between gap-2">
+                  <span>RISK BASED ADDITIONAL PROTECTION (Tick whichever is applicable)</span>
+                  <span className="text-[11px] font-normal text-slate-600">
+                    जोखिम आधारित अतिरिक्त सुरक्षा
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200">
+                  {GENERAL_PPE_CATEGORIES.map((cat) => {
+                    const catIds = cat.items.map((item) => item.id);
+                    const selectedCount = catIds.filter((id) => checkedPpe[id]).length;
+                    const allCatChecked = selectedCount === catIds.length;
+                    const someCatChecked = selectedCount > 0 && !allCatChecked;
+                    return (
+                      <div key={cat.title} className="flex flex-col bg-white">
+                        <button
+                          type="button"
+                          onClick={() => togglePpeCategory(catIds)}
+                          aria-pressed={allCatChecked}
+                          className={`px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                            allCatChecked
+                              ? 'bg-blue-50 hover:bg-blue-100/80'
+                              : someCatChecked
+                                ? 'bg-blue-50/40 hover:bg-slate-100'
+                                : 'bg-slate-50 hover:bg-slate-100'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                allCatChecked
+                                  ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                  : someCatChecked
+                                    ? 'bg-blue-100 border-[#0052CC] text-[#0052CC]'
+                                    : 'bg-white border-slate-400'
+                              }`}
+                            >
+                              {allCatChecked ? (
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              ) : someCatChecked ? (
+                                <span className="w-2.5 h-0.5 bg-[#0052CC] rounded-full" />
+                              ) : null}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 leading-tight">
+                                {cat.title}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{cat.hindi}</div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500 tabular-nums shrink-0">
+                            {selectedCount}/{catIds.length}
+                          </span>
+                        </button>
+                        <div className="divide-y divide-slate-100 flex-1">
+                          {cat.items.map((item) => {
+                            const checked = Boolean(checkedPpe[item.id]);
+                            return (
+                              <label
+                                key={item.id}
+                                className={`flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
+                                  checked ? 'bg-blue-50/60' : 'bg-white hover:bg-slate-50'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => togglePpeItem(item.id)}
+                                  className="sr-only"
+                                />
+                                <span
+                                  className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                    checked
+                                      ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                      : 'bg-white border-slate-400'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-semibold text-slate-900 leading-tight">
+                                    {item.label}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">{item.hindi}</div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {customPpeItems.length > 0 && (
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                  {customPpeItems.map((item, idx) => (
+                    <div
+                      key={`custom-gw-${idx}-${item.label}`}
+                      className={`flex items-center gap-3.5 p-3 transition-colors ${
+                        item.checked ? 'bg-blue-50/50' : 'bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={item.checked}
+                          onChange={() => toggleCustomPpe(idx)}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            item.checked
+                              ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                              : 'bg-white border-slate-400'
+                          }`}
+                        >
+                          {item.checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900 truncate">{item.label}</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removeCustomPpe(idx)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                        aria-label={`Remove ${item.label}`}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : permitType === PermitType.HEIGHT_WORK ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border-2 border-slate-800 overflow-hidden">
+                <div className="bg-slate-900 text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+                  <span>SECTION C-1: PERSONAL PROTECTIVE EQUIPMENTS</span>
+                  <span className="text-[11px] font-normal text-amber-300">
+                    व्यक्तिगत सुरक्षा उपकरण (Tick applicable PPEs)
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-slate-200">
+                  {HEIGHT_PPE_COLUMNS.map((col) => {
+                    const catIds = col.items.map((item) => item.id);
+                    const selectedCount = catIds.filter((id) => checkedPpe[id]).length;
+                    const allCatChecked = selectedCount === catIds.length;
+                    const someCatChecked = selectedCount > 0 && !allCatChecked;
+                    return (
+                      <div key={col.title} className="flex flex-col bg-white">
+                        <button
+                          type="button"
+                          onClick={() => togglePpeCategory(catIds)}
+                          aria-pressed={allCatChecked}
+                          className={`px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                            allCatChecked
+                              ? 'bg-amber-50 hover:bg-amber-100/80'
+                              : someCatChecked
+                                ? 'bg-amber-50/40 hover:bg-slate-100'
+                                : 'bg-slate-50 hover:bg-slate-100'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                allCatChecked
+                                  ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                  : someCatChecked
+                                    ? 'bg-blue-100 border-[#0052CC] text-[#0052CC]'
+                                    : 'bg-white border-slate-400'
+                              }`}
+                            >
+                              {allCatChecked ? (
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              ) : someCatChecked ? (
+                                <span className="w-2.5 h-0.5 bg-[#0052CC] rounded-full" />
+                              ) : null}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 leading-tight">
+                                {col.title}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{col.hindi}</div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500 tabular-nums shrink-0">
+                            {selectedCount}/{catIds.length}
+                          </span>
+                        </button>
+                        <div className="divide-y divide-slate-100 flex-1">
+                          {col.items.map((item) => {
+                            const checked = Boolean(checkedPpe[item.id]);
+                            return (
+                              <label
+                                key={item.id}
+                                className={`flex items-center gap-3 px-3.5 py-3 cursor-pointer transition-colors ${
+                                  checked ? 'bg-amber-50/70' : 'bg-white hover:bg-slate-50'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => togglePpeItem(item.id)}
+                                  className="sr-only"
+                                />
+                                <span
+                                  className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                    checked
+                                      ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                      : 'bg-white border-slate-400'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-semibold text-slate-900 leading-tight">
+                                    {item.label}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">{item.hindi}</div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                        <div className="p-2.5 bg-slate-50 border-t border-slate-200">
+                          <input
+                            type="text"
+                            value={heightForm[col.othersField] ?? ''}
+                            onChange={(e) =>
+                              setHeightForm({ ...heightForm, [col.othersField]: e.target.value })
+                            }
+                            maxLength={100}
+                            placeholder="Others (अन्य)..."
+                            className="w-full min-h-[34px] rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0052CC]"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {customPpeItems.length > 0 && (
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                  {customPpeItems.map((item, idx) => (
+                    <div
+                      key={`custom-hw-${idx}-${item.label}`}
+                      className={`flex items-center gap-3.5 p-3 transition-colors ${
+                        item.checked ? 'bg-blue-50/50' : 'bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={item.checked}
+                          onChange={() => toggleCustomPpe(idx)}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            item.checked
+                              ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                              : 'bg-white border-slate-400'
+                          }`}
+                        >
+                          {item.checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900 truncate">{item.label}</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removeCustomPpe(idx)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                        aria-label={`Remove ${item.label}`}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : permitType === PermitType.HOT_WORK ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border-2 border-slate-800 overflow-hidden">
+                <div className="bg-slate-900 text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+                  <span>SECTION D: PERSONAL PROTECTIVE EQUIPMENT REQUIRED</span>
+                  <span className="text-[11px] font-normal text-red-300">
+                    आवश्यक व्यक्तिगत सुरक्षा उपकरण (Tick applicable PPEs)
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200">
+                  {HOT_PPE_COLUMNS.map((col) => {
+                    const catIds = col.items.map((item) => item.id);
+                    const selectedCount = catIds.filter((id) => checkedPpe[id]).length;
+                    const allCatChecked = selectedCount === catIds.length;
+                    const someCatChecked = selectedCount > 0 && !allCatChecked;
+                    return (
+                      <div key={col.title} className="flex flex-col bg-white">
+                        <button
+                          type="button"
+                          onClick={() => togglePpeCategory(catIds)}
+                          aria-pressed={allCatChecked}
+                          className={`px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                            allCatChecked
+                              ? 'bg-red-50 hover:bg-red-100/80'
+                              : someCatChecked
+                                ? 'bg-red-50/40 hover:bg-slate-100'
+                                : 'bg-slate-50 hover:bg-slate-100'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                allCatChecked
+                                  ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                  : someCatChecked
+                                    ? 'bg-blue-100 border-[#0052CC] text-[#0052CC]'
+                                    : 'bg-white border-slate-400'
+                              }`}
+                            >
+                              {allCatChecked ? (
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              ) : someCatChecked ? (
+                                <span className="w-2.5 h-0.5 bg-[#0052CC] rounded-full" />
+                              ) : null}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 leading-tight">
+                                {col.title}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{col.hindi}</div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500 tabular-nums shrink-0">
+                            {selectedCount}/{catIds.length}
+                          </span>
+                        </button>
+                        <div className="divide-y divide-slate-100 flex-1">
+                          {col.items.map((item) => {
+                            const checked = Boolean(checkedPpe[item.id]);
+                            return (
+                              <label
+                                key={item.id}
+                                className={`flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
+                                  checked ? 'bg-red-50/60' : 'bg-white hover:bg-slate-50'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => togglePpeItem(item.id)}
+                                  className="sr-only"
+                                />
+                                <span
+                                  className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                    checked
+                                      ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                      : 'bg-white border-slate-400'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-semibold text-slate-900 leading-tight">
+                                    {item.label}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">{item.hindi}</div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                        <div className="p-2.5 bg-slate-50 border-t border-slate-200">
+                          <input
+                            type="text"
+                            value={hotForm[col.othersField] ?? ''}
+                            onChange={(e) =>
+                              setHotForm({ ...hotForm, [col.othersField]: e.target.value })
+                            }
+                            maxLength={100}
+                            placeholder="Others (अन्य)..."
+                            className="w-full min-h-[34px] rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0052CC]"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {customPpeItems.length > 0 && (
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                  {customPpeItems.map((item, idx) => (
+                    <div
+                      key={`custom-ht-${idx}-${item.label}`}
+                      className={`flex items-center gap-3.5 p-3 transition-colors ${
+                        item.checked ? 'bg-blue-50/50' : 'bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={item.checked}
+                          onChange={() => toggleCustomPpe(idx)}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            item.checked
+                              ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                              : 'bg-white border-slate-400'
+                          }`}
+                        >
+                          {item.checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900 truncate">{item.label}</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removeCustomPpe(idx)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                        aria-label={`Remove ${item.label}`}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : permitType === PermitType.CONFINED_SPACE ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border-2 border-slate-800 overflow-hidden">
+                <div className="bg-slate-900 text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+                  <span>PERSONAL PROTECTION — CONFINED SPACE</span>
+                  <span className="text-[11px] font-normal text-indigo-300">
+                    व्यक्तिगत सुरक्षा उपकरण (Tick applicable PPEs)
+                  </span>
+                </div>
+                <div className="bg-indigo-50/70 border-b border-indigo-200 px-4 py-2 text-[11px] text-indigo-950 font-medium">
+                  {CONFINED_PERMIT_DOC_META.ppeNotice}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200">
+                  {CONFINED_PPE_COLUMNS.map((col) => {
+                    const catIds = col.items.map((item) => item.id);
+                    const selectedCount = catIds.filter((id) => checkedPpe[id]).length;
+                    const allCatChecked = selectedCount === catIds.length;
+                    const someCatChecked = selectedCount > 0 && !allCatChecked;
+                    return (
+                      <div key={col.title} className="flex flex-col bg-white">
+                        <button
+                          type="button"
+                          onClick={() => togglePpeCategory(catIds)}
+                          aria-pressed={allCatChecked}
+                          className={`px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                            allCatChecked
+                              ? 'bg-indigo-50 hover:bg-indigo-100/80'
+                              : someCatChecked
+                                ? 'bg-indigo-50/40 hover:bg-slate-100'
+                                : 'bg-slate-50 hover:bg-slate-100'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                allCatChecked
+                                  ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                  : someCatChecked
+                                    ? 'bg-blue-100 border-[#0052CC] text-[#0052CC]'
+                                    : 'bg-white border-slate-400'
+                              }`}
+                            >
+                              {allCatChecked ? (
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              ) : someCatChecked ? (
+                                <span className="w-2.5 h-0.5 bg-[#0052CC] rounded-full" />
+                              ) : null}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 leading-tight">
+                                {col.title}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{col.hindi}</div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500 tabular-nums shrink-0">
+                            {selectedCount}/{catIds.length}
+                          </span>
+                        </button>
+                        <div className="divide-y divide-slate-100 flex-1">
+                          {col.items.map((item) => {
+                            const checked = Boolean(checkedPpe[item.id]);
+                            return (
+                              <label
+                                key={item.id}
+                                className={`flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
+                                  checked ? 'bg-indigo-50/60' : 'bg-white hover:bg-slate-50'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => togglePpeItem(item.id)}
+                                  className="sr-only"
+                                />
+                                <span
+                                  className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                    checked
+                                      ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                                      : 'bg-white border-slate-400'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-semibold text-slate-900 leading-tight">
+                                    {item.label}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">{item.hindi}</div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {customPpeItems.length > 0 && (
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                  {customPpeItems.map((item, idx) => (
+                    <div
+                      key={`custom-cs-${idx}-${item.label}`}
+                      className={`flex items-center gap-3.5 p-3 transition-colors ${
+                        item.checked ? 'bg-blue-50/50' : 'bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={item.checked}
+                          onChange={() => toggleCustomPpe(idx)}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            item.checked
+                              ? 'bg-[#0052CC] border-[#0052CC] text-white'
+                              : 'bg-white border-slate-400'
+                          }`}
+                        >
+                          {item.checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900 truncate">{item.label}</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removeCustomPpe(idx)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                        aria-label={`Remove ${item.label}`}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
           <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
             {activeConfig.ppeItems.map((item) => {
               const checked = Boolean(checkedPpe[item.id]);
@@ -773,6 +1501,7 @@ export function CreatePermitView({
               </div>
             ))}
           </div>
+          )}
 
           {/* Add Custom PPE Input */}
           <div className="mt-3 flex flex-col sm:flex-row gap-2">
@@ -806,7 +1535,36 @@ export function CreatePermitView({
           )}
         </section>
 
-        {/* Safety Precautions Checklist (Dynamic per Permit Type, Optional + Custom Add) */}
+        {/* General / Cold Work OR Work at Height Official Form Section OR Standard Safety Precautions */}
+        {permitType === PermitType.GENERAL_WORK ? (
+          <GeneralPermitFormSection
+            value={generalForm}
+            onChange={setGeneralForm}
+            isolatorSignature={isolatorSignature}
+            onIsolatorSignatureChange={setIsolatorSignature}
+          />
+        ) : permitType === PermitType.HEIGHT_WORK ? (
+          <HeightPermitFormSection
+            value={heightForm}
+            onChange={setHeightForm}
+            isolatorSignature={isolatorSignature}
+            onIsolatorSignatureChange={setIsolatorSignature}
+          />
+        ) : permitType === PermitType.HOT_WORK ? (
+          <HotPermitFormSection
+            value={hotForm}
+            onChange={setHotForm}
+            isolatorSignature={isolatorSignature}
+            onIsolatorSignatureChange={setIsolatorSignature}
+          />
+        ) : permitType === PermitType.CONFINED_SPACE ? (
+          <ConfinedPermitFormSection
+            value={confinedForm}
+            onChange={setConfinedForm}
+            isolatorSignature={isolatorSignature}
+            onIsolatorSignatureChange={setIsolatorSignature}
+          />
+        ) : (
         <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
@@ -950,6 +1708,7 @@ export function CreatePermitView({
             <p className="mt-1.5 text-xs text-slate-500">Maximum 10 custom precautions reached.</p>
           )}
         </section>
+        )}
 
         {/* Step 3: Key Permit Details */}
         <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
