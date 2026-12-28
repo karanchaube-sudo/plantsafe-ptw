@@ -1,5 +1,7 @@
 export const BRITANNIA_DOMAIN = 'britindia.com';
-const SESSION_KEY = 'britannia_ptw_verified_id_v1';
+const STORAGE_KEY = 'brit_ptw_verified_email_id';
+
+let inMemoryVerifiedId = '';
 
 export function normalizeBritanniaId(raw: string): string {
   return raw.trim().toLowerCase();
@@ -12,28 +14,38 @@ export function isValidBritanniaId(raw: string | null | undefined): boolean {
 }
 
 export function loadVerifiedBritanniaId(): string {
-  try {
-    const saved = sessionStorage.getItem(SESSION_KEY) ?? '';
-    return isValidBritanniaId(saved) ? normalizeBritanniaId(saved) : '';
-  } catch {
-    return '';
+  if (isValidBritanniaId(inMemoryVerifiedId)) {
+    return inMemoryVerifiedId;
   }
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (isValidBritanniaId(stored)) {
+      const normalized = normalizeBritanniaId(stored!);
+      inMemoryVerifiedId = normalized;
+      return normalized;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return '';
 }
 
 export function saveVerifiedBritanniaId(email: string): void {
   const normalized = normalizeBritanniaId(email);
   if (!isValidBritanniaId(normalized)) return;
+  inMemoryVerifiedId = normalized;
   try {
-    sessionStorage.setItem(SESSION_KEY, normalized);
+    window.localStorage.setItem(STORAGE_KEY, normalized);
   } catch {
-    // Ignore storage errors
+    // Ignore storage access errors
   }
 }
 
 export function clearVerifiedBritanniaId(): void {
+  inMemoryVerifiedId = '';
   try {
-    sessionStorage.removeItem(SESSION_KEY);
+    window.localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Ignore storage errors
+    // Ignore storage access errors
   }
 }

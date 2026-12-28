@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   ClipboardPlus,
   LayoutDashboard,
+  LogOut,
   MailCheck,
+  X,
 } from 'lucide-react';
 import {
   db,
@@ -29,11 +31,9 @@ import { EditPermitModal } from '@/src/components/EditPermitModal';
 import { OfflineIndicator } from '@/src/components/OfflineIndicator';
 import { DemoVideoModal } from '@/src/components/DemoVideoModal';
 import { PermitSmsModal } from '@/src/components/PermitSmsModal';
+import { BritanniaLoginView } from '@/src/components/BritanniaLoginView';
 import {
-  BritanniaIdModal,
-  type BritanniaGateAction,
-} from '@/src/components/BritanniaIdModal';
-import {
+  clearVerifiedBritanniaId,
   isValidBritanniaId,
   loadVerifiedBritanniaId,
   saveVerifiedBritanniaId,
@@ -64,23 +64,15 @@ export default function App() {
     return new URLSearchParams(window.location.search).get('approve');
   });
   const [verifiedBritId, setVerifiedBritId] = useState<string>(() => loadVerifiedBritanniaId());
-  const [idGate, setIdGate] = useState<{
-    action: BritanniaGateAction;
-    permitNumber?: string;
-    onSuccess?: () => void;
-  } | null>(null);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  function requireBritanniaId(
-    action: BritanniaGateAction,
-    permit: PermitRecord | undefined,
-    onSuccess: () => void,
-  ) {
-    if (isValidBritanniaId(verifiedBritId)) {
+  const isAuthenticated = isValidBritanniaId(verifiedBritId);
+
+  function requireBritanniaId(onSuccess: () => void) {
+    if (isAuthenticated) {
       onSuccess();
-      return;
     }
-    setIdGate({ action, permitNumber: permit?.permitNumber, onSuccess });
   }
 
   const detailPermit = detailPermitId
@@ -94,8 +86,15 @@ export default function App() {
     }, 4200);
   }
 
-  // Startup connectivity probe + real-time shared plant board (no auth required)
+  // Startup connectivity probe + real-time shared plant board (after one-time @britindia.com ID entry)
   useEffect(() => {
+    if (!isAuthenticated) {
+      setPermits([]);
+      setLoadingPermits(false);
+      setListenerError(null);
+      return;
+    }
+
     void testConnection();
     setLoadingPermits(true);
     setListenerError(null);
@@ -127,11 +126,11 @@ export default function App() {
     );
 
     return unsubscribe;
-  }, []);
+  }, [isAuthenticated]);
 
   // Open target permit automatically when arriving from a WhatsApp ?approve= deep-link
   useEffect(() => {
-    if (!pendingApproveId || loadingPermits) return;
+    if (!isAuthenticated || !pendingApproveId || loadingPermits) return;
     const match = permits.find(
       (p) =>
         p.id.toLowerCase() === pendingApproveId.toLowerCase() ||
@@ -146,20 +145,23 @@ export default function App() {
       } catch {
         // Ignore history errors
       }
-      if (isValidBritanniaId(verifiedBritId)) {
-        setDetailPermitId(match.id);
-      } else {
-        setIdGate({
-          action: 'approve',
-          permitNumber: match.permitNumber,
-          onSuccess: () => setDetailPermitId(match.id),
-        });
-      }
+      setDetailPermitId(match.id);
     } else if (permits.length > 0) {
       setPendingApproveId(null);
       showToast(`Permit ${pendingApproveId} was not found.`);
     }
-  }, [permits, pendingApproveId, loadingPermits, verifiedBritId]);
+  }, [isAuthenticated, permits, pendingApproveId, loadingPermits]);
+
+  function handleSignOut() {
+    clearVerifiedBritanniaId();
+    setVerifiedBritId('');
+    setAccountModalOpen(false);
+    setDetailPermitId(null);
+    setEditTargetPermit(null);
+    setCloseTargetPermit(null);
+    setSmsTarget(null);
+    setView('dashboard');
+  }
 
   async function handleLoadSamples() {
     setLoadingSamples(true);
@@ -178,6 +180,18 @@ export default function App() {
     { id: 'create', label: 'New Permit', Icon: ClipboardPlus },
     { id: 'history', label: 'History Archive', Icon: Archive },
   ];
+
+  if (!isAuthenticated) {
+    return (
+      <BritanniaLoginView
+        onVerified={(email) => {
+          saveVerifiedBritanniaId(email);
+          setVerifiedBritId(email);
+          showToast(`Welcome: ${email}`);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col">
@@ -223,16 +237,12 @@ export default function App() {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => setIdGate({ action: 'change' })}
-              title={verifiedBritId ? `Active Britannia ID: ${verifiedBritId} (Click to change)` : 'Set your @britindia.com ID'}
+              onClick={() => setAccountModalOpen(true)}
+              title={`Verified Britannia ID: ${verifiedBritId} (Click for account options)`}
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer max-w-[140px] sm:max-w-[200px]"
             >
-              <MailCheck
-                className={`w-3.5 h-3.5 shrink-0 ${verifiedBritId ? 'text-emerald-400' : 'text-amber-400'}`}
-              />
-              <span className="truncate">
-                {verifiedBritId ? verifiedBritId.split('@')[0] : 'Brit ID'}
-              </span>
+              <MailCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+              <span className="truncate">{verifiedBritId.split('@')[0]}</span>
             </button>
             <button
               type="button"
@@ -264,13 +274,13 @@ export default function App() {
             loading={loadingPermits}
             onCreateNew={() => setView('create')}
             onViewPermit={(permit) =>
-              requireBritanniaId('open', permit, () => setDetailPermitId(permit.id))
+              requireBritanniaId(() => setDetailPermitId(permit.id))
             }
             onEditPermit={(permit) =>
-              requireBritanniaId('edit', permit, () => setEditTargetPermit(permit))
+              requireBritanniaId(() => setEditTargetPermit(permit))
             }
             onClosePermit={(permit) =>
-              requireBritanniaId('close', permit, () => setCloseTargetPermit(permit))
+              requireBritanniaId(() => setCloseTargetPermit(permit))
             }
             onLoadSamples={handleLoadSamples}
             loadingSamples={loadingSamples}
@@ -302,10 +312,10 @@ export default function App() {
             permits={permits}
             loading={loadingPermits}
             onViewPermit={(permit) =>
-              requireBritanniaId('open', permit, () => setDetailPermitId(permit.id))
+              requireBritanniaId(() => setDetailPermitId(permit.id))
             }
             onEditPermit={(permit) =>
-              requireBritanniaId('edit', permit, () => setEditTargetPermit(permit))
+              requireBritanniaId(() => setEditTargetPermit(permit))
             }
           />
         )}
@@ -352,10 +362,10 @@ export default function App() {
         onClose={() => setDetailPermitId(null)}
         onRequestSms={(summary) => setSmsTarget({ summary, justIssued: false })}
         onRequestEditPermit={(permit) =>
-          requireBritanniaId('edit', permit, () => setEditTargetPermit(permit))
+          requireBritanniaId(() => setEditTargetPermit(permit))
         }
         onRequestClosePermit={(permit) =>
-          requireBritanniaId('close', permit, () => setCloseTargetPermit(permit))
+          requireBritanniaId(() => setCloseTargetPermit(permit))
         }
         onApprovalUpdated={(permitNumber, status) => {
           showToast(
@@ -399,25 +409,68 @@ export default function App() {
         onClose={() => setSmsTarget(null)}
       />
 
-      {/* Mandatory @britindia.com ID Gate Modal */}
-      <BritanniaIdModal
-        open={Boolean(idGate)}
-        action={idGate?.action ?? 'open'}
-        permitNumber={idGate?.permitNumber}
-        initialEmail={verifiedBritId}
-        onCancel={() => setIdGate(null)}
-        onVerified={(email) => {
-          saveVerifiedBritanniaId(email);
-          setVerifiedBritId(email);
-          const callback = idGate?.onSuccess;
-          const gateAction = idGate?.action;
-          setIdGate(null);
-          if (gateAction === 'change') {
-            showToast(`Britannia ID saved: ${email}`);
-          }
-          callback?.();
-        }}
-      />
+      {/* Verified Britannia Account Modal */}
+      {accountModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4 no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="account-modal-title"
+          onClick={() => setAccountModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <MailCheck className="w-4.5 h-4.5 text-emerald-400 shrink-0" />
+                <h2 id="account-modal-title" className="text-sm font-bold truncate">
+                  Verified Britannia Account
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(false)}
+                aria-label="Close account modal"
+                className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-3">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                  Active Britannia ID
+                </div>
+                <div className="text-sm font-mono font-bold text-slate-900 mt-0.5 break-all">
+                  {verifiedBritId}
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Aapki Britannia ID is device par save hai. Dubara app kholne par ID nahi mangega jab tak aap switch/sign out na karein.
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setAccountModalOpen(false)}
+                  className="flex-1 min-h-[40px] rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex-1 min-h-[40px] rounded-lg bg-red-600 hover:bg-red-700 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Switch ID
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Offline Connectivity Banner */}
       <OfflineIndicator />
