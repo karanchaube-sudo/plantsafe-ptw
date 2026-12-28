@@ -51,6 +51,8 @@ export function PermitDetailModal({
 }: PermitDetailModalProps) {
   const [lotoDoc, setLotoDoc] = useState<EvidencePhotoDoc | null>(null);
   const [areaDoc, setAreaDoc] = useState<EvidencePhotoDoc | null>(null);
+  const [issuerSigDoc, setIssuerSigDoc] = useState<EvidencePhotoDoc | null>(null);
+  const [receiverSigDoc, setReceiverSigDoc] = useState<EvidencePhotoDoc | null>(null);
   const [receiverMobile, setReceiverMobile] = useState<string>('');
   const [approverMobile, setApproverMobile] = useState<string>('');
   const [loadingPhotos, setLoadingPhotos] = useState(false);
@@ -66,6 +68,8 @@ export function PermitDetailModal({
     if (!permit) {
       setLotoDoc(null);
       setAreaDoc(null);
+      setIssuerSigDoc(null);
+      setReceiverSigDoc(null);
       setReceiverMobile('');
       setApproverMobile('');
       setZoomPhoto(null);
@@ -84,6 +88,8 @@ export function PermitDetailModal({
         if (!cancelled) {
           setLotoDoc(res.loto);
           setAreaDoc(res.area);
+          setIssuerSigDoc(res.issuerSig);
+          setReceiverSigDoc(res.receiverSig);
         }
       })
       .catch((err) => {
@@ -151,13 +157,22 @@ export function PermitDetailModal({
     try {
       let resolvedLotoSrc = lotoSrc;
       let resolvedAreaSrc = areaSrc;
+      let resolvedIssuerSigSrc = issuerSigDoc?.dataUrl || null;
+      let resolvedReceiverSigSrc = receiverSigDoc?.dataUrl || null;
       let resolvedLotoName = lotoDoc?.fileName;
       let resolvedAreaName = areaDoc?.fileName;
 
-      if (!resolvedLotoSrc || !resolvedAreaSrc) {
+      if (
+        !resolvedLotoSrc ||
+        !resolvedAreaSrc ||
+        (permit.hasIssuerSig && !resolvedIssuerSigSrc) ||
+        (permit.hasReceiverSig && !resolvedReceiverSigSrc)
+      ) {
         const res = await fetchPermitEvidence(permit.id);
         resolvedLotoSrc = resolvedLotoSrc || res.loto?.dataUrl || null;
         resolvedAreaSrc = resolvedAreaSrc || res.area?.dataUrl || null;
+        resolvedIssuerSigSrc = resolvedIssuerSigSrc || res.issuerSig?.dataUrl || null;
+        resolvedReceiverSigSrc = resolvedReceiverSigSrc || res.receiverSig?.dataUrl || null;
         resolvedLotoName = resolvedLotoName || res.loto?.fileName;
         resolvedAreaName = resolvedAreaName || res.area?.fileName;
       }
@@ -207,6 +222,8 @@ export function PermitDetailModal({
         fireWatchName: permit.fireWatchName,
         lotoPhotoSrc: resolvedLotoSrc,
         areaPhotoSrc: resolvedAreaSrc,
+        issuerSignatureSrc: resolvedIssuerSigSrc,
+        receiverSignatureSrc: resolvedReceiverSigSrc,
         lotoFileName: resolvedLotoName,
         areaFileName: resolvedAreaName,
         closedByName: permit.closedByName,
@@ -705,6 +722,55 @@ export function PermitDetailModal({
                 ))}
               </div>
             </div>
+
+            {/* Digital Signatures (Issuer & Receiver) */}
+            {(issuerSigDoc?.dataUrl || receiverSigDoc?.dataUrl || permit.hasIssuerSig || permit.hasReceiverSig) && (
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  Digital Signatures (Issuer &amp; Receiver)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    {
+                      title: 'Permit Issuer Signature',
+                      name: permit.issuerName,
+                      src: issuerSigDoc?.dataUrl ?? null,
+                    },
+                    {
+                      title: 'Permit Receiver Signature',
+                      name: permit.receiverName,
+                      src: receiverSigDoc?.dataUrl ?? null,
+                    },
+                  ].map((sig) => (
+                    <div
+                      key={sig.title}
+                      className="border border-slate-200 rounded-lg overflow-hidden bg-white"
+                    >
+                      <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800">{sig.title}</span>
+                        <span className="text-[11px] font-medium text-slate-500 truncate">
+                          {sig.name}
+                        </span>
+                      </div>
+                      <div className="h-28 bg-white flex items-center justify-center p-2">
+                        {sig.src ? (
+                          <img
+                            src={sig.src}
+                            alt={sig.title}
+                            onClick={() => setZoomPhoto({ src: sig.src!, title: `${sig.title} — ${sig.name}` })}
+                            className="max-h-full max-w-full object-contain cursor-zoom-in"
+                          />
+                        ) : loadingPhotos ? (
+                          <span className="text-xs text-slate-500">Loading signature...</span>
+                        ) : (
+                          <span className="text-xs text-slate-400">Signature unavailable</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Closing Record (if closed) */}
             {permit.status === PermitStatus.CLOSED && (

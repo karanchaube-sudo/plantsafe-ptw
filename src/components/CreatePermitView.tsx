@@ -29,6 +29,7 @@ import {
   getLocalDateKey,
 } from '@/src/constants/ptw';
 import { PhotoCaptureField } from '@/src/components/PhotoCaptureField';
+import { SignaturePadField } from '@/src/components/SignaturePadField';
 import { PermitReviewModal } from '@/src/components/PermitReviewModal';
 import { createPermit, previewNextPermitNumber } from '@/src/lib/ptwService';
 import type { PdfPermitData } from '@/src/lib/exportPdf';
@@ -102,6 +103,8 @@ export function CreatePermitView({
   const [fireWatchName, setFireWatchName] = useState('');
   const [lotoPhoto, setLotoPhoto] = useState<PreparedPhoto | null>(null);
   const [areaPhoto, setAreaPhoto] = useState<PreparedPhoto | null>(null);
+  const [issuerSignature, setIssuerSignature] = useState<PreparedPhoto | null>(null);
+  const [receiverSignature, setReceiverSignature] = useState<PreparedPhoto | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [reviewData, setReviewData] = useState<PdfPermitData | null>(null);
@@ -140,6 +143,8 @@ export function CreatePermitView({
     setFireWatchName(draft.fireWatchName || '');
     setLotoPhoto(draft.lotoPhoto || null);
     setAreaPhoto(draft.areaPhoto || null);
+    setIssuerSignature(draft.issuerSignature || null);
+    setReceiverSignature(draft.receiverSignature || null);
     setDraftSavedAt(draft.savedAt);
     setDraftNotice(`Resumed your saved draft from ${formatDraftTime(draft.savedAt)}.`);
   }, []);
@@ -311,6 +316,12 @@ export function CreatePermitView({
     if (!areaPhoto) {
       errors.areaPhoto = 'Work area condition photo before work is mandatory.';
     }
+    if (!issuerSignature) {
+      errors.issuerSignature = 'Permit Issuer ka digital signature compulsory hai.';
+    }
+    if (!receiverSignature) {
+      errors.receiverSignature = 'Permit Receiver ka digital signature compulsory hai.';
+    }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -367,6 +378,8 @@ export function CreatePermitView({
       fireWatchName: checkedPrecautions.ht_fire_watch ? fireWatchName.trim() : '',
       lotoPhotoSrc: lotoPhoto.dataUrl,
       areaPhotoSrc: areaPhoto.dataUrl,
+      issuerSignatureSrc: issuerSignature?.dataUrl ?? null,
+      receiverSignatureSrc: receiverSignature?.dataUrl ?? null,
       lotoFileName: lotoPhoto.fileName,
       areaFileName: areaPhoto.fileName,
       isDraft,
@@ -377,8 +390,8 @@ export function CreatePermitView({
     event.preventDefault();
     setFormError(null);
 
-    if (!validate() || !lotoPhoto || !areaPhoto) {
-      setFormError('Please complete all highlighted required fields and evidence photos.');
+    if (!validate() || !lotoPhoto || !areaPhoto || !issuerSignature || !receiverSignature) {
+      setFormError('Please complete all highlighted required fields, evidence photos, and both digital signatures.');
       return;
     }
 
@@ -390,7 +403,7 @@ export function CreatePermitView({
 
   async function handleConfirmIssue() {
     setFormError(null);
-    if (!lotoPhoto || !areaPhoto) {
+    if (!lotoPhoto || !areaPhoto || !issuerSignature || !receiverSignature) {
       setReviewData(null);
       return;
     }
@@ -450,6 +463,8 @@ export function CreatePermitView({
         durationHours,
         lotoPhoto,
         areaPhoto,
+        issuerSignature,
+        receiverSignature,
       });
       const finalPdfData = buildPdfSnapshot(createdId, false) ?? undefined;
       setReviewData(null);
@@ -515,6 +530,8 @@ export function CreatePermitView({
       fireWatchName,
       lotoPhoto,
       areaPhoto,
+      issuerSignature,
+      receiverSignature,
     });
 
     if (!result.ok) {
@@ -560,6 +577,8 @@ export function CreatePermitView({
     setFireWatchName('');
     setLotoPhoto(null);
     setAreaPhoto(null);
+    setIssuerSignature(null);
+    setReceiverSignature(null);
     setFieldErrors({});
     setFormError(null);
     onDraftChanged?.();
@@ -1404,6 +1423,50 @@ export function CreatePermitView({
                 setFieldErrors((p) => ({ ...p, areaPhoto: '' }));
               }}
               error={fieldErrors.areaPhoto}
+            />
+          </div>
+        </section>
+
+        {/* Step 5: Mandatory Digital Signatures (Issuer & Receiver) */}
+        <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-base font-bold text-slate-900">
+              5. Digital Signatures (Issuer &amp; Receiver)
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Dono parties apni finger ya mouse se sign karein. Yeh signatures PDF aur permit record mein save honge.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <SignaturePadField
+              id="issuer-signature"
+              label="Permit Issuer Digital Signature"
+              signerRole="Issuer"
+              signerName={issuerName}
+              helperText={issuerEmail ? `Verified ID: ${issuerEmail}` : 'Permit issuing officer signature.'}
+              value={issuerSignature}
+              onChange={(sig) => {
+                setIssuerSignature(sig);
+                if (sig) setFieldErrors((p) => ({ ...p, issuerSignature: '' }));
+              }}
+              error={fieldErrors.issuerSignature}
+            />
+            <SignaturePadField
+              id="receiver-signature"
+              label="Permit Receiver Digital Signature"
+              signerRole="Receiver"
+              signerName={receiverName}
+              helperText={
+                receiverContractor === 'Other'
+                  ? customContractor.trim() || 'Receiver / vendor acknowledgement.'
+                  : receiverContractor || 'Person executing the work.'
+              }
+              value={receiverSignature}
+              onChange={(sig) => {
+                setReceiverSignature(sig);
+                if (sig) setFieldErrors((p) => ({ ...p, receiverSignature: '' }));
+              }}
+              error={fieldErrors.receiverSignature}
             />
           </div>
         </section>

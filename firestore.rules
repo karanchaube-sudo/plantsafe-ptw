@@ -124,6 +124,8 @@ service cloud.firestore {
         (!('fireWatchName' in data) || (data.fireWatchName is string && data.fireWatchName.size() <= 100)) &&
         data.hasLotoPhoto is bool && data.hasLotoPhoto == true &&
         data.hasAreaPhoto is bool && data.hasAreaPhoto == true &&
+        (!('hasIssuerSig' in data) || data.hasIssuerSig is bool) &&
+        (!('hasReceiverSig' in data) || data.hasReceiverSig is bool) &&
         data.lotoRef is string && data.lotoRef.size() >= 1 && data.lotoRef.size() <= 200 &&
         data.areaRef is string && data.areaRef.size() >= 1 && data.areaRef.size() <= 200 &&
         data.issuedAt is timestamp &&
@@ -161,6 +163,7 @@ service cloud.firestore {
           'locationArea', 'machineNumber', 'workDescription', 'issuerName', 'issuerEmail', 'issuingDepartment', 'receiverName', 'receiverContractor',
           'ppeCheckedIds', 'customPpeItems', 'ppeTotalCount', 'precautionsCheckedIds',
           'customPrecautions', 'fireWatchName', 'hasLotoPhoto', 'hasAreaPhoto',
+          'hasIssuerSig', 'hasReceiverSig',
           'lotoRef', 'areaRef', 'issuedAt', 'expiresAt', 'createdAt', 'updatedAt', 'createdByUid',
           'closedAt', 'closedByUid', 'closedByName', 'closingRemarks',
           'approvalStatus', 'approverRole', 'approvedAt', 'approvedByUid', 'approvedByName', 'approvalRemarks'
@@ -251,7 +254,9 @@ service cloud.firestore {
         !('approvedByName' in incoming()) &&
         !('approvalRemarks' in incoming()) &&
         existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/loto) &&
-        existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/area);
+        existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/area) &&
+        (!('hasIssuerSig' in incoming()) || incoming().hasIssuerSig == false || existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/issuer_sig)) &&
+        (!('hasReceiverSig' in incoming()) || incoming().hasReceiverSig == false || existsAfter(/databases/$(database)/documents/permits/$(permitId)/evidence/receiver_sig));
 
       allow update: if isValidId(permitId) &&
         isValidPermit(incoming()) &&
@@ -329,11 +334,11 @@ service cloud.firestore {
       // Evidence Subcollection (LOTO & Area Condition Photos)
       // ----------------------------------------------------------------
       match /evidence/{photoType} {
-        allow get: if isValidId(permitId) && photoType in ['loto', 'area'];
+        allow get: if isValidId(permitId) && photoType in ['loto', 'area', 'issuer_sig', 'receiver_sig'];
         allow list: if false;
 
         allow create: if isValidId(permitId) &&
-          photoType in ['loto', 'area'] &&
+          photoType in ['loto', 'area', 'issuer_sig', 'receiver_sig'] &&
           isValidEvidence(incoming(), permitId, photoType) &&
           existsAfter(/databases/$(database)/documents/permits/$(permitId));
 

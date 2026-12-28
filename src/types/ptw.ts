@@ -109,6 +109,8 @@ export interface PermitRecord {
   fireWatchName?: string;
   hasLotoPhoto: boolean;
   hasAreaPhoto: boolean;
+  hasIssuerSig?: boolean;
+  hasReceiverSig?: boolean;
   lotoRef: string;
   areaRef: string;
   issuedAt: Timestamp | null;
@@ -130,7 +132,7 @@ export interface PermitRecord {
 
 export interface EvidencePhotoDoc {
   permitId: string;
-  photoType: 'loto' | 'area';
+  photoType: 'loto' | 'area' | 'issuer_sig' | 'receiver_sig';
   dataUrl: string;
   fileName: string;
   sizeBytes: number;

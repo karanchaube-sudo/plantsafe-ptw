@@ -26,6 +26,8 @@ export interface PermitDraftData {
   fireWatchName?: string;
   lotoPhoto: PreparedPhoto | null;
   areaPhoto: PreparedPhoto | null;
+  issuerSignature?: PreparedPhoto | null;
+  receiverSignature?: PreparedPhoto | null;
   savedAt: string;
 }
 
@@ -45,6 +47,8 @@ export function savePermitDraft(
         ...payload,
         lotoPhoto: null,
         areaPhoto: null,
+        issuerSignature: null,
+        receiverSignature: null,
       };
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(textOnlyPayload));
       return { ok: true, photosSkipped: true, savedAt };

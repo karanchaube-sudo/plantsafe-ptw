@@ -335,6 +335,50 @@ export function PermitReviewModal({
                 ))}
               </div>
             </div>
+
+            {/* Digital Signatures Preview */}
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 mb-2.5">
+                Digital Signatures (Included in PDF)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  {
+                    title: 'Permit Issuer Signature',
+                    name: data.issuerName,
+                    src: data.issuerSignatureSrc,
+                  },
+                  {
+                    title: 'Permit Receiver Signature',
+                    name: data.receiverName,
+                    src: data.receiverSignatureSrc,
+                  },
+                ].map((sig) => (
+                  <div
+                    key={sig.title}
+                    className="border border-slate-200 rounded-lg overflow-hidden bg-white"
+                  >
+                    <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-800">{sig.title}</span>
+                      <span className="text-[11px] text-slate-500 truncate max-w-[160px]">
+                        {sig.name}
+                      </span>
+                    </div>
+                    <div className="h-28 bg-white flex items-center justify-center p-2">
+                      {sig.src ? (
+                        <img
+                          src={sig.src}
+                          alt={sig.title}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-400">Not signed</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Sticky Bottom Action Bar */}

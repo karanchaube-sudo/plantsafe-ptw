@@ -61,6 +61,8 @@ export interface CreatePermitInput {
   durationHours: number;
   lotoPhoto: PreparedPhoto;
   areaPhoto: PreparedPhoto;
+  issuerSignature?: PreparedPhoto | null;
+  receiverSignature?: PreparedPhoto | null;
 }
 
 export function getEffectiveStatus(permit: PermitRecord, nowMs: number = Date.now()): EffectiveStatus {
@@ -142,6 +144,8 @@ export function mapPermitDoc(id: string, data: Record<string, unknown>): PermitR
     fireWatchName: data.fireWatchName ? String(data.fireWatchName) : '',
     hasLotoPhoto: Boolean(data.hasLotoPhoto),
     hasAreaPhoto: Boolean(data.hasAreaPhoto),
+    hasIssuerSig: Boolean(data.hasIssuerSig),
+    hasReceiverSig: Boolean(data.hasReceiverSig),
     lotoRef: String(data.lotoRef ?? 'evidence/loto'),
     areaRef: String(data.areaRef ?? 'evidence/area'),
     issuedAt: (data.issuedAt as Timestamp | null) ?? null,
@@ -228,6 +232,8 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
       const permitRef = doc(db, 'permits', generatedNumber);
       const lotoDocRef = doc(db, 'permits', generatedNumber, 'evidence', 'loto');
       const areaDocRef = doc(db, 'permits', generatedNumber, 'evidence', 'area');
+      const hasIssuerSig = Boolean(input.issuerSignature?.dataUrl);
+      const hasReceiverSig = Boolean(input.receiverSignature?.dataUrl);
 
       const lotoRefValue = input.lotoPhoto.dataUrl.startsWith('/src/assets/images/')
         ? input.lotoPhoto.dataUrl.slice(0, 200)
@@ -272,6 +278,8 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         fireWatchName,
         hasLotoPhoto: true,
         hasAreaPhoto: true,
+        hasIssuerSig,
+        hasReceiverSig,
         lotoRef: lotoRefValue,
         areaRef: areaRefValue,
         issuedAt: serverTimestamp(),
@@ -302,6 +310,32 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         capturedAt: serverTimestamp(),
         uploadedByUid: OPEN_ACCESS_UID,
       });
+
+      if (input.issuerSignature?.dataUrl) {
+        const issuerSigRef = doc(db, 'permits', generatedNumber, 'evidence', 'issuer_sig');
+        tx.set(issuerSigRef, {
+          permitId: generatedNumber,
+          photoType: 'issuer_sig',
+          dataUrl: input.issuerSignature.dataUrl,
+          fileName: input.issuerSignature.fileName.slice(0, 120),
+          sizeBytes: Math.max(0, Math.min(FIELD_LIMITS.evidenceMaxBytes, Math.round(input.issuerSignature.sizeBytes))),
+          capturedAt: serverTimestamp(),
+          uploadedByUid: OPEN_ACCESS_UID,
+        });
+      }
+
+      if (input.receiverSignature?.dataUrl) {
+        const receiverSigRef = doc(db, 'permits', generatedNumber, 'evidence', 'receiver_sig');
+        tx.set(receiverSigRef, {
+          permitId: generatedNumber,
+          photoType: 'receiver_sig',
+          dataUrl: input.receiverSignature.dataUrl,
+          fileName: input.receiverSignature.fileName.slice(0, 120),
+          sizeBytes: Math.max(0, Math.min(FIELD_LIMITS.evidenceMaxBytes, Math.round(input.receiverSignature.sizeBytes))),
+          capturedAt: serverTimestamp(),
+          uploadedByUid: OPEN_ACCESS_UID,
+        });
+      }
 
       const validReceiver = receiverMobile && isValidPhoneNumber(receiverMobile) ? receiverMobile : '';
       const validApprover = approverMobile && isValidPhoneNumber(approverMobile) ? approverMobile : '';
@@ -509,16 +543,22 @@ export async function fetchPermitContact(permitId: string): Promise<string> {
 export async function fetchPermitEvidence(permitId: string): Promise<{
   loto: EvidencePhotoDoc | null;
   area: EvidencePhotoDoc | null;
+  issuerSig: EvidencePhotoDoc | null;
+  receiverSig: EvidencePhotoDoc | null;
 }> {
   try {
-    const [lotoSnap, areaSnap] = await Promise.all([
+    const [lotoSnap, areaSnap, issuerSigSnap, receiverSigSnap] = await Promise.all([
       getDoc(doc(db, 'permits', permitId, 'evidence', 'loto')),
       getDoc(doc(db, 'permits', permitId, 'evidence', 'area')),
+      getDoc(doc(db, 'permits', permitId, 'evidence', 'issuer_sig')),
+      getDoc(doc(db, 'permits', permitId, 'evidence', 'receiver_sig')),
     ]);
 
     return {
       loto: lotoSnap.exists() ? (lotoSnap.data() as EvidencePhotoDoc) : null,
       area: areaSnap.exists() ? (areaSnap.data() as EvidencePhotoDoc) : null,
+      issuerSig: issuerSigSnap.exists() ? (issuerSigSnap.data() as EvidencePhotoDoc) : null,
+      receiverSig: receiverSigSnap.exists() ? (receiverSigSnap.data() as EvidencePhotoDoc) : null,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `permits/${permitId}/evidence`);

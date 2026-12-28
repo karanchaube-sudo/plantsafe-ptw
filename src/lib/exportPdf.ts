@@ -27,6 +27,8 @@ export interface PdfPermitData {
   fireWatchName?: string;
   lotoPhotoSrc?: string | null;
   areaPhotoSrc?: string | null;
+  issuerSignatureSrc?: string | null;
+  receiverSignatureSrc?: string | null;
   lotoFileName?: string;
   areaFileName?: string;
   closedByName?: string;
@@ -154,11 +156,13 @@ export async function exportPermitPdf(data: PdfPermitData): Promise<void> {
 
   const typeCfg = PERMIT_TYPES[data.permitType];
 
-  // Preload logo + both evidence photos in parallel
-  const [logoImg, lotoImg, areaImg] = await Promise.all([
+  // Preload logo, evidence photos, and digital signatures in parallel
+  const [logoImg, lotoImg, areaImg, issuerSigImg, receiverSigImg] = await Promise.all([
     loadImageForPdf('/britannia-logo.png', true, 600),
     data.lotoPhotoSrc ? loadImageForPdf(data.lotoPhotoSrc, false, 1280) : Promise.resolve(null),
     data.areaPhotoSrc ? loadImageForPdf(data.areaPhotoSrc, false, 1280) : Promise.resolve(null),
+    data.issuerSignatureSrc ? loadImageForPdf(data.issuerSignatureSrc, true, 600) : Promise.resolve(null),
+    data.receiverSignatureSrc ? loadImageForPdf(data.receiverSignatureSrc, true, 600) : Promise.resolve(null),
   ]);
 
   let y = 0;
@@ -611,9 +615,69 @@ export async function exportPermitPdf(data: PdfPermitData): Promise<void> {
   }
 
   // ------------------------------------------------------------------
-  // 8. Closure Record (if closed) OR Authorization Signatures
+  // 8. Digital Authorization Signatures (Issuer & Receiver) + Closure
   // ------------------------------------------------------------------
+  const drawSignatureBoxes = () => {
+    ensureSpace(29);
+    const sigW = (contentW - 6) / 3;
+    const sigH = 25;
+    const sigSlots = [
+      {
+        title: 'Permit Issuer Signature',
+        sub: data.issuerName || '',
+        img: issuerSigImg,
+      },
+      {
+        title: 'Permit Receiver Signature',
+        sub: data.receiverName || '',
+        img: receiverSigImg,
+      },
+      {
+        title: 'Closure / EHS Verification',
+        sub: data.closedByName ? `${data.closedByName}` : 'Date & Time: _______________',
+        img: null,
+      },
+    ];
+    sigSlots.forEach((sig, i) => {
+      const sx = margin + i * (sigW + 3);
+      doc.setDrawColor(203, 213, 225);
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(sx, y, sigW, sigH, 1.5, 1.5, 'FD');
+      doc.setTextColor(100, 116, 139);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.6);
+      doc.text(sig.title, sx + 3, y + 4.4);
+
+      if (sig.img) {
+        const availW = sigW - 6;
+        const availH = 12.2;
+        const ratio = sig.img.width / (sig.img.height || 1);
+        let drawW = availW;
+        let drawH = drawW / ratio;
+        if (drawH > availH) {
+          drawH = availH;
+          drawW = drawH * ratio;
+        }
+        const offsetX = sx + 3 + (availW - drawW) / 2;
+        const offsetY = y + 5.6 + (availH - drawH) / 2;
+        doc.addImage(sig.img.dataUrl, sig.img.format, offsetX, offsetY, drawW, drawH);
+      }
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(sx + 3, y + 18.6, sx + sigW - 3, y + 18.6);
+      doc.setTextColor(71, 85, 105);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.8);
+      const subText = doc.splitTextToSize(sig.sub, sigW - 6)[0] || '';
+      doc.text(subText, sx + 3, y + 22.2);
+    });
+    y += sigH + 4;
+  };
+
   if (data.closedByName || data.closingRemarks) {
+    if (issuerSigImg || receiverSigImg) {
+      drawSignatureBoxes();
+    }
     const remarksLines = doc.splitTextToSize(data.closingRemarks || 'No closing remarks.', contentW - 8);
     const closeH = 12 + remarksLines.length * 4;
     ensureSpace(closeH + 4);
@@ -635,31 +699,7 @@ export async function exportPermitPdf(data: PdfPermitData): Promise<void> {
     doc.text(remarksLines, margin + 3.5, y + 10);
     y += closeH + 4;
   } else {
-    ensureSpace(22);
-    const sigW = (contentW - 6) / 3;
-    const sigH = 18;
-    const sigLabels = [
-      { title: 'Permit Issuer Signature', sub: data.issuerName || '' },
-      { title: 'Permit Receiver Signature', sub: data.receiverName || '' },
-      { title: 'Permit Closure / EHS Verification', sub: 'Date & Time: _______________' },
-    ];
-    sigLabels.forEach((sig, i) => {
-      const sx = margin + i * (sigW + 3);
-      doc.setDrawColor(203, 213, 225);
-      doc.setFillColor(255, 255, 255);
-      doc.roundedRect(sx, y, sigW, sigH, 1.5, 1.5, 'FD');
-      doc.setTextColor(100, 116, 139);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.6);
-      doc.text(sig.title, sx + 3, y + 4.4);
-      doc.setDrawColor(203, 213, 225);
-      doc.line(sx + 3, y + 12.2, sx + sigW - 3, y + 12.2);
-      doc.setTextColor(71, 85, 105);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.8);
-      const subText = doc.splitTextToSize(sig.sub, sigW - 6)[0] || '';
-      doc.text(subText, sx + 3, y + 15.6);
-    });
+    drawSignatureBoxes();
   }
 
   // ------------------------------------------------------------------

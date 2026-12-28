@@ -138,6 +138,14 @@
           "type": "boolean",
           "description": "Indicates mandatory work area condition photo was uploaded."
         },
+        "hasIssuerSig": {
+          "type": "boolean",
+          "description": "Indicates digital signature of the permit issuer was captured and stored."
+        },
+        "hasReceiverSig": {
+          "type": "boolean",
+          "description": "Indicates digital signature of the permit receiver was captured and stored."
+        },
         "lotoRef": {
           "type": "string",
           "minLength": 1,
@@ -270,7 +278,7 @@
         },
         "photoType": {
           "type": "string",
-          "enum": ["loto", "area"],
+          "enum": ["loto", "area", "issuer_sig", "receiver_sig"],
           "description": "Evidence slot identifier."
         },
         "dataUrl": {
