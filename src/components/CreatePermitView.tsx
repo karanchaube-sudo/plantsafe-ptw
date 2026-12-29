@@ -71,10 +71,7 @@ import {
 } from '@/src/lib/smsUtils';
 import {
   BRITANNIA_DOMAIN,
-  isValidBritanniaId,
-  loadVerifiedBritanniaId,
   normalizeBritanniaId,
-  saveVerifiedBritanniaId,
 } from '@/src/lib/britId';
 import {
   PermitType,
@@ -116,7 +113,7 @@ export function CreatePermitView({
   const [machineNumber, setMachineNumber] = useState<string>('');
   const [workDescription, setWorkDescription] = useState<string>('');
   const [issuerName, setIssuerName] = useState<string>('');
-  const [issuerEmail, setIssuerEmail] = useState<string>(() => loadVerifiedBritanniaId());
+  const [issuerEmail, setIssuerEmail] = useState<string>('');
   const [issuingDepartment, setIssuingDepartment] = useState<string>('');
   const [receiverName, setReceiverName] = useState<string>('');
   const [receiverContractor, setReceiverContractor] = useState<string>('');
@@ -362,10 +359,8 @@ export function CreatePermitView({
       errors.issuerName = 'Enter the Permit Issuer name.';
     }
     const cleanIssuerEmail = normalizeBritanniaId(issuerEmail);
-    if (!cleanIssuerEmail) {
-      errors.issuerEmail = `Issuer Britannia ID (@${BRITANNIA_DOMAIN}) dalna compulsory hai.`;
-    } else if (!isValidBritanniaId(cleanIssuerEmail)) {
-      errors.issuerEmail = 'This email ID is not authorized to operate the Britannia PTW app.';
+    if (cleanIssuerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanIssuerEmail)) {
+      errors.issuerEmail = 'Enter a valid email address or leave blank.';
     }
     if (!issuingDepartment) {
       errors.issuingDepartment = 'Select the issuing department.';
@@ -557,16 +552,6 @@ export function CreatePermitView({
       const locationArea = formatPlantLocation(selectedDepartment, selectedSubArea);
       const cleanFireWatch = checkedPrecautions.ht_fire_watch ? fireWatchName.trim() : '';
       const cleanIssuerEmail = normalizeBritanniaId(issuerEmail);
-      if (!isValidBritanniaId(cleanIssuerEmail)) {
-        setReviewData(null);
-        setFieldErrors((p) => ({
-          ...p,
-          issuerEmail: 'This email ID is not authorized to operate the Britannia PTW app.',
-        }));
-        setFormError('Only authorized @britindia.com email IDs can issue permits.');
-        return;
-      }
-      saveVerifiedBritanniaId(cleanIssuerEmail);
       const createdId = await createPermit({
         permitType,
         dateKey,
@@ -703,7 +688,7 @@ export function CreatePermitView({
     setMachineNumber('');
     setWorkDescription('');
     setIssuerName('');
-    setIssuerEmail(loadVerifiedBritanniaId());
+    setIssuerEmail('');
     setIssuingDepartment('');
     setReceiverName('');
     setReceiverContractor('');
@@ -2029,14 +2014,13 @@ export function CreatePermitView({
 
             <div>
               <label htmlFor="issuerEmail" className="block text-sm font-semibold text-slate-800 mb-1.5">
-                Issuer Britannia ID (@{BRITANNIA_DOMAIN}) <span className="text-red-600">*</span>
+                Issuer Email (optional)
               </label>
               <input
                 id="issuerEmail"
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                required
                 value={issuerEmail}
                 onChange={(e) => {
                   setIssuerEmail(e.target.value);
@@ -2052,7 +2036,7 @@ export function CreatePermitView({
                 <p className="mt-1 text-xs font-medium text-red-700">{fieldErrors.issuerEmail}</p>
               ) : (
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Compulsory. Only valid <span className="font-mono font-semibold text-slate-700">@{BRITANNIA_DOMAIN}</span> corporate ID is accepted.
+                  Optional email ID for permit records.
                 </p>
               )}
             </div>
@@ -2255,7 +2239,7 @@ export function CreatePermitView({
               label="Permit Issuer Digital Signature"
               signerRole="Issuer"
               signerName={issuerName}
-              helperText={issuerEmail ? `Verified ID: ${issuerEmail}` : 'Permit issuing officer signature.'}
+              helperText={issuerEmail ? `Email: ${issuerEmail}` : 'Permit issuing officer signature.'}
               value={issuerSignature}
               onChange={(sig) => {
                 setIssuerSignature(sig);

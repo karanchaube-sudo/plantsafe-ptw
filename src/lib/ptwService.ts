@@ -22,7 +22,7 @@ import {
   getLocalDateKey,
 } from '@/src/constants/ptw';
 import { db, handleFirestoreError } from '@/src/lib/firebase';
-import { isValidBritanniaId, normalizeBritanniaId } from '@/src/lib/britId';
+import { normalizeBritanniaId } from '@/src/lib/britId';
 import { isValidPhoneNumber, sanitizePhoneInput } from '@/src/lib/smsUtils';
 
 const OPEN_ACCESS_UID = 'open_access';
@@ -344,7 +344,7 @@ export interface CreatePermitInput {
   machineNumber: string;
   workDescription: string;
   issuerName: string;
-  issuerEmail: string;
+  issuerEmail?: string;
   issuingDepartment?: string;
   receiverName: string;
   receiverContractor?: string;
@@ -522,9 +522,6 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
   if (issuerName.length < FIELD_LIMITS.personNameMin || receiverName.length < FIELD_LIMITS.personNameMin) {
     throw new Error('Issuer and Receiver names are required.');
   }
-  if (!isValidBritanniaId(issuerEmail)) {
-    throw new Error('This email ID is not authorized to operate the Britannia PTW app.');
-  }
 
   const year = new Date().getFullYear();
   const counterRef = doc(db, 'counters', `permits_${year}`);
@@ -574,7 +571,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
         machineNumber,
         workDescription,
         issuerName,
-        issuerEmail,
+        ...(issuerEmail ? { issuerEmail: issuerEmail.slice(0, 120) } : {}),
         issuingDepartment,
         receiverName,
         receiverContractor,

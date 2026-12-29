@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   ClipboardPlus,
   LayoutDashboard,
-  MailCheck,
 } from 'lucide-react';
 import {
   db,
@@ -30,14 +29,6 @@ import { OfflineIndicator } from '@/src/components/OfflineIndicator';
 import { DemoVideoModal } from '@/src/components/DemoVideoModal';
 import { PptPresentationModal } from '@/src/components/PptPresentationModal';
 import { PermitSmsModal } from '@/src/components/PermitSmsModal';
-import { BritanniaLoginView } from '@/src/components/BritanniaLoginView';
-import { DeviceAccountModal } from '@/src/components/DeviceAccountModal';
-import {
-  getUnlockedSessionEmail,
-  isValidBritanniaId,
-  lockCurrentSession,
-  resetDeviceAccount,
-} from '@/src/lib/britId';
 import type { PdfPermitData } from '@/src/lib/exportPdf';
 import type { SmsPermitSummary } from '@/src/lib/smsUtils';
 import { OperationType, type AppView, type PermitRecord } from '@/src/types/ptw';
@@ -64,17 +55,7 @@ export default function App() {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('approve');
   });
-  const [verifiedBritId, setVerifiedBritId] = useState<string>(() => getUnlockedSessionEmail());
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-
-  const isAuthenticated = isValidBritanniaId(verifiedBritId);
-
-  function requireBritanniaId(onSuccess: () => void) {
-    if (isAuthenticated) {
-      onSuccess();
-    }
-  }
 
   const detailPermit = detailPermitId
     ? permits.find((p) => p.id === detailPermitId) ?? null
@@ -87,15 +68,8 @@ export default function App() {
     }, 4200);
   }
 
-  // Startup connectivity probe + real-time shared plant board (after one-time @britindia.com ID entry)
+  // Startup connectivity probe + real-time shared plant board
   useEffect(() => {
-    if (!isAuthenticated) {
-      setPermits([]);
-      setLoadingPermits(false);
-      setListenerError(null);
-      return;
-    }
-
     void testConnection();
     setLoadingPermits(true);
     setListenerError(null);
@@ -127,11 +101,11 @@ export default function App() {
     );
 
     return unsubscribe;
-  }, [isAuthenticated]);
+  }, []);
 
   // Open target permit automatically when arriving from a WhatsApp ?approve= deep-link
   useEffect(() => {
-    if (!isAuthenticated || !pendingApproveId || loadingPermits) return;
+    if (!pendingApproveId || loadingPermits) return;
     const match = permits.find(
       (p) =>
         p.id.toLowerCase() === pendingApproveId.toLowerCase() ||
@@ -151,28 +125,7 @@ export default function App() {
       setPendingApproveId(null);
       showToast(`Permit ${pendingApproveId} was not found.`);
     }
-  }, [isAuthenticated, permits, pendingApproveId, loadingPermits]);
-
-  function handleLockApp() {
-    lockCurrentSession();
-    setVerifiedBritId('');
-    setAccountModalOpen(false);
-    setDetailPermitId(null);
-    setEditTargetPermit(null);
-    setCloseTargetPermit(null);
-    setSmsTarget(null);
-  }
-
-  function handleResetDeviceAccount() {
-    resetDeviceAccount();
-    setVerifiedBritId('');
-    setAccountModalOpen(false);
-    setDetailPermitId(null);
-    setEditTargetPermit(null);
-    setCloseTargetPermit(null);
-    setSmsTarget(null);
-    setView('dashboard');
-  }
+  }, [permits, pendingApproveId, loadingPermits]);
 
   async function handleLoadSamples() {
     setLoadingSamples(true);
@@ -191,17 +144,6 @@ export default function App() {
     { id: 'create', label: 'New Permit', Icon: ClipboardPlus },
     { id: 'history', label: 'History Archive', Icon: Archive },
   ];
-
-  if (!isAuthenticated) {
-    return (
-      <BritanniaLoginView
-        onVerified={(email) => {
-          setVerifiedBritId(email);
-          showToast(`Unlocked: ${email}`);
-        }}
-      />
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col">
@@ -243,17 +185,8 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Britannia ID chip & Quick Primary Action */}
+          {/* Zone 3: Quick Primary Action */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setAccountModalOpen(true)}
-              title={`Verified Britannia ID: ${verifiedBritId} (Click for account options)`}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer max-w-[140px] sm:max-w-[200px]"
-            >
-              <MailCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-              <span className="truncate">{verifiedBritId.split('@')[0]}</span>
-            </button>
             <button
               type="button"
               onClick={() => setView('create')}
@@ -283,15 +216,9 @@ export default function App() {
             permits={permits}
             loading={loadingPermits}
             onCreateNew={() => setView('create')}
-            onViewPermit={(permit) =>
-              requireBritanniaId(() => setDetailPermitId(permit.id))
-            }
-            onEditPermit={(permit) =>
-              requireBritanniaId(() => setEditTargetPermit(permit))
-            }
-            onClosePermit={(permit) =>
-              requireBritanniaId(() => setCloseTargetPermit(permit))
-            }
+            onViewPermit={(permit) => setDetailPermitId(permit.id)}
+            onEditPermit={(permit) => setEditTargetPermit(permit)}
+            onClosePermit={(permit) => setCloseTargetPermit(permit)}
             onLoadSamples={handleLoadSamples}
             loadingSamples={loadingSamples}
             onOpenDemoVideo={() => setDemoVideoOpen(true)}
@@ -306,8 +233,6 @@ export default function App() {
             onDraftSaved={(msg) => showToast(msg)}
             onDraftChanged={() => setHasSavedDraft(Boolean(loadPermitDraft()))}
             onCreated={(permitNumber, smsSummary, pdfData) => {
-              const activeId = getUnlockedSessionEmail();
-              if (activeId) setVerifiedBritId(activeId);
               showToast(`Permit ${permitNumber} issued and live on the board.`);
               setHasSavedDraft(false);
               setView('dashboard');
@@ -322,12 +247,8 @@ export default function App() {
           <HistoryArchiveView
             permits={permits}
             loading={loadingPermits}
-            onViewPermit={(permit) =>
-              requireBritanniaId(() => setDetailPermitId(permit.id))
-            }
-            onEditPermit={(permit) =>
-              requireBritanniaId(() => setEditTargetPermit(permit))
-            }
+            onViewPermit={(permit) => setDetailPermitId(permit.id)}
+            onEditPermit={(permit) => setEditTargetPermit(permit)}
           />
         )}
       </main>
@@ -372,12 +293,8 @@ export default function App() {
         permit={detailPermit}
         onClose={() => setDetailPermitId(null)}
         onRequestSms={(summary) => setSmsTarget({ summary, justIssued: false })}
-        onRequestEditPermit={(permit) =>
-          requireBritanniaId(() => setEditTargetPermit(permit))
-        }
-        onRequestClosePermit={(permit) =>
-          requireBritanniaId(() => setCloseTargetPermit(permit))
-        }
+        onRequestEditPermit={(permit) => setEditTargetPermit(permit)}
+        onRequestClosePermit={(permit) => setCloseTargetPermit(permit)}
         onApprovalUpdated={(permitNumber, status) => {
           showToast(
             status === 'approved'
@@ -399,7 +316,6 @@ export default function App() {
       {/* Quick Close Permit Modal */}
       <ClosePermitModal
         permit={closeTargetPermit}
-        verifiedBritId={verifiedBritId}
         onClose={() => setCloseTargetPermit(null)}
         onClosed={(permitNumber) => {
           showToast(`Permit ${permitNumber} marked as Closed.`);
@@ -424,16 +340,6 @@ export default function App() {
         pdfData={smsTarget?.pdfData ?? null}
         justIssued={smsTarget?.justIssued}
         onClose={() => setSmsTarget(null)}
-      />
-
-      {/* Per-Device Britannia Account & Password Modal */}
-      <DeviceAccountModal
-        open={accountModalOpen}
-        email={verifiedBritId}
-        onClose={() => setAccountModalOpen(false)}
-        onLock={handleLockApp}
-        onResetAccount={handleResetDeviceAccount}
-        onPasswordChanged={() => showToast('Device password updated.')}
       />
 
       {/* Offline Connectivity Banner */}

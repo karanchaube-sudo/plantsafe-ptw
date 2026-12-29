@@ -128,7 +128,7 @@ service cloud.firestore {
         data.machineNumber is string && data.machineNumber.size() >= 1 && data.machineNumber.size() <= 80 &&
         data.workDescription is string && data.workDescription.size() >= 5 && data.workDescription.size() <= 600 &&
         data.issuerName is string && data.issuerName.size() >= 2 && data.issuerName.size() <= 100 &&
-        (!('issuerEmail' in data) || (data.issuerEmail is string && data.issuerEmail.size() >= 15 && data.issuerEmail.size() <= 120 && data.issuerEmail.lower().matches('^[^\\s@]+@britindia\\.com$'))) &&
+        (!('issuerEmail' in data) || (data.issuerEmail is string && data.issuerEmail.size() <= 120 && (data.issuerEmail == '' || data.issuerEmail.lower().matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')))) &&
         (!('issuingDepartment' in data) || (data.issuingDepartment is string && data.issuingDepartment in ['', 'Quality', 'Maintenance', 'Production', 'EHS', 'HR', 'Finance'])) &&
         data.receiverName is string && data.receiverName.size() >= 2 && data.receiverName.size() <= 100 &&
         (!('receiverContractor' in data) || (data.receiverContractor is string && data.receiverContractor.size() <= 100)) &&
@@ -259,9 +259,6 @@ service cloud.firestore {
         isValidPermit(incoming()) &&
         incoming().permitNumber == permitId &&
         incoming().status == 'active' &&
-        ('issuerEmail' in incoming()) &&
-        incoming().issuerEmail is string &&
-        incoming().issuerEmail.lower().matches('^[^\\s@]+@britindia\\.com$') &&
         incoming().issuedAt == request.time &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
