@@ -205,7 +205,7 @@ service cloud.firestore {
         data.photoType is string && data.photoType == photoType &&
         data.dataUrl is string && data.dataUrl.size() >= 10 && data.dataUrl.size() <= 350000 &&
         (
-          data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,.*') ||
+          (data.dataUrl.size() >= 25 && data.dataUrl[0:25].matches('^data:image/(jpeg|jpg|png|webp);base64,.*')) ||
           data.dataUrl.matches('^/src/assets/images/[a-zA-Z0-9_\\-\\.]+\\.(jpg|jpeg|png|webp)$')
         ) &&
         data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
