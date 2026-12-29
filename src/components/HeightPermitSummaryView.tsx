@@ -365,7 +365,7 @@ export function HeightPermitSummaryView({
           {HEIGHT_MANDATORY_INSTRUCTIONS.map((rule, idx) => {
             const accepted = (data.termsAcceptedIndices ?? []).includes(idx);
             return (
-              <div key={rule} className="flex items-start gap-1.5">
+              <div key={rule.en} className="flex items-start gap-1.5">
                 <span
                   className={`font-bold shrink-0 ${
                     accepted ? 'text-emerald-700' : 'text-slate-400'
@@ -374,7 +374,16 @@ export function HeightPermitSummaryView({
                   {accepted ? '✓' : '○'}
                 </span>
                 <span className={accepted ? 'text-slate-800' : 'text-slate-400'}>
-                  {idx + 1}. {rule}
+                  <span className="block">
+                    {idx + 1}. {rule.en}
+                  </span>
+                  <span
+                    className={`block text-[10px] ${
+                      accepted ? 'text-slate-600' : 'text-slate-400'
+                    }`}
+                  >
+                    {rule.hi}
+                  </span>
                 </span>
               </div>
             );

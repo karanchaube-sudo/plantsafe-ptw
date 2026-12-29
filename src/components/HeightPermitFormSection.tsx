@@ -1012,7 +1012,7 @@ export function HeightPermitFormSection({
               const showMissing = Boolean(termsError && !checked);
               return (
                 <label
-                  key={rule}
+                  key={rule.en}
                   className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors select-none ${
                     checked
                       ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
@@ -1039,12 +1039,21 @@ export function HeightPermitFormSection({
                   >
                     {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   </span>
-                  <span className="text-xs leading-snug">
-                    <span className="font-mono font-bold text-slate-500 mr-1.5">
-                      {idx + 1}.
+                  <span className="text-xs leading-snug space-y-1">
+                    <span className="block">
+                      <span className="font-mono font-bold text-slate-500 mr-1.5">
+                        {idx + 1}.
+                      </span>
+                      <span className={checked ? 'font-semibold' : 'font-medium'}>
+                        {rule.en}
+                      </span>
                     </span>
-                    <span className={checked ? 'font-semibold' : 'font-medium'}>
-                      {rule}
+                    <span
+                      className={`block text-[11px] leading-relaxed ${
+                        checked ? 'text-emerald-800' : 'text-slate-600'
+                      }`}
+                    >
+                      {rule.hi}
                     </span>
                   </span>
                 </label>

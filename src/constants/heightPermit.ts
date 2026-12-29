@@ -106,19 +106,72 @@ export const HEIGHT_SCAFFOLD_CHECKS: HeightCheckItem[] = [
   { key: 'sc_electrical_routed', label: 'All electrical fittings are safely routed?', hindi: 'सभी विद्युत फिटिंग सुरक्षित रूप से रूट की गई हैं?' },
 ];
 
-export const HEIGHT_MANDATORY_INSTRUCTIONS: string[] = [
-  'Only trained personnel can issue and receive this permit.',
-  'This permit once completely closed should be retained for 1 year (12 months).',
-  'Mandatory for any job planned at an elevation of 1.8 meters or more.',
-  'Risk Assessment and Method Statement must be prepared before starting work at height.',
-  'No person is allowed to work below the surface; necessary barricading must be done.',
-  'Tools must be kept in a box/kit and tied to the body.',
-  'Keep away from overhead lifting machineries (lift, hoists, cranes) and electrical connections.',
-  'Use only tested and certified lifting machineries; use crawling boards on fragile roofs.',
-  'If work involves hot work or confined space, obtain the specific PTW and controls.',
-  'Entry should be made in PTW register; update LOTO details if applicable.',
-  'Sufficient illumination level must be maintained for night height jobs.',
-  'If work is incomplete/suspended, close this permit and issue a new permit for further work.',
+export interface HeightInstructionItem {
+  en: string;
+  hi: string;
+}
+
+export const HEIGHT_MANDATORY_INSTRUCTIONS: HeightInstructionItem[] = [
+  {
+    en: 'Only trained personnel can issue and receive this permit.',
+    hi: 'केवल प्रशिक्षित कर्मी ही परमिट जारी कर सकते हैं और परमिट प्राप्त कर सकते हैं।',
+  },
+  {
+    en: 'This permit once completely closed should be retained for 1 year (12 months).',
+    hi: 'यह परमिट पूरी तरह बंद होने के बाद 1 साल (12 महीने) तक सुरक्षित रखा जाना चाहिए।',
+  },
+  {
+    en: 'For any job planned to be carried out at an elevation of 1.8 meters or more, obtaining this permit is mandatory.',
+    hi: '1.8 मीटर या उससे अधिक की ऊंचाई पर किए जाने वाले किसी भी कार्य के लिए, यह परमिट प्राप्त करना अनिवार्य है।',
+  },
+  {
+    en: 'Risk assessment and Method Statement is required to be prepared before starting any work at height.',
+    hi: 'किसी भी काम को ऊंचाई पर शुरू करने से पहले रिस्क असेसमेंट या मेथड स्टेटमेंट तैयार करना जरूरी है।',
+  },
+  {
+    en: 'No person to be allowed to work below the surface where work at height is being carried out and necessary barricading has to be done.',
+    hi: 'किसी भी व्यक्ति को सतह के नीचे काम करने की अनुमति नहीं दी जानी चाहिए जहां ऊंचाई पर काम किया जा रहा हो और आवश्यक बैरिकेडिंग की जानी हो।',
+  },
+  {
+    en: 'Tools to be kept in a box or kit and tied to the body.',
+    hi: 'एक बॉक्स या किट में रखे जाने वाले उपकरण और शरीर से बंधे होते हैं।',
+  },
+  {
+    en: 'Keep away from overhead lifting machineries (Lift, Hoists, Cranes, etc.) and electrical connections while working.',
+    hi: 'काम करते समय ओवरहेड लिफ्टिंग मशीनरी (लिफ्ट, होइस्ट, क्रेन, आदि) और बिजली के कनेक्शन से दूर रहें।',
+  },
+  {
+    en: 'Special precautions to be taken as per the risk assessment, while working on overhead pipelines, pressure vessels etc.',
+    hi: 'ओवरहेड पाइपलाइनों, दबाव वाहिकाओं आदि पर काम करते समय जोखिम मूल्यांकन के अनुसार विशेष सावधानी बरतनी चाहिए।',
+  },
+  {
+    en: 'Use only tested and certified lifting machineries.',
+    hi: 'केवल परीक्षित और प्रमाणित उठाने वाली मशीनरी का उपयोग करें।',
+  },
+  {
+    en: 'Use crawling boards while working on fragile roof.',
+    hi: 'भंगुर छत पर काम करते समय रेंगने वाले बोर्ड का उपयोग करें।',
+  },
+  {
+    en: 'If the job involves hot work or needed to be carried out in confined spaces then Specific PTW should be obtained and controls should be put in place accordingly.',
+    hi: 'यदि कार्य में तप्त कर्म शामिल है या इसे सीमित स्थानों में करने की आवश्यकता है तो विशिष्ट पीटीडब्ल्यू प्राप्त किया जाना चाहिए और तदनुसार नियंत्रण स्थापित किया जाना चाहिए।',
+  },
+  {
+    en: 'If LOTO is applied, LOTO detail should be updated in PTW.',
+    hi: 'अगर LOTO लागू किया जाता है, तो LOTO विवरण को PTW में अपडेट किया जाना चाहिए।',
+  },
+  {
+    en: 'Entry of PTW should be made in the PTW register.',
+    hi: 'पीटीडब्ल्यू की प्रविष्टि पीटीडब्ल्यू रजिस्टर में की जानी चाहिए।',
+  },
+  {
+    en: 'If any height job has to be carried out at night sufficient illumination level as per the factories rules should be maintained.',
+    hi: 'यदि कोई ऊंचाई का काम रात में किया जाना है तो कारखानों के नियमों के अनुसार पर्याप्त रोशनी का स्तर बनाए रखा जाना चाहिए।',
+  },
+  {
+    en: 'Work mentioned under this permit has not been completed and is suspended for further works; a new permit has to be issued.',
+    hi: 'इस परमिट के तहत उल्लिखित कार्य पूरा नहीं हुआ है और आगे के कार्यों के लिए निलंबित है; नया परमिट जारी करना होगा।',
+  },
 ];
 
 export function createEmptyHeightPermitForm(): HeightPermitFormData {
