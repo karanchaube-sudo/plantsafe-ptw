@@ -88,7 +88,7 @@ export function HistoryArchiveView({
             History & Archive
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Browse daily permit logs by date, search by machine or personnel, print PDFs, or export to CSV/Excel.
+            Browse 1-year (12-month) daily permit logs by date, search by machine or personnel, print PDFs, or export to CSV/Excel.
           </p>
         </div>
         <button

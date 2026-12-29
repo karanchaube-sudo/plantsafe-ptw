@@ -101,7 +101,7 @@ export const GENERAL_PPE_CATEGORIES: GeneralPpeCategory[] = [
 ];
 
 export const GENERAL_RETENTION_RULES: string[] = [
-  'This permit once completely closed should be retained for 6 months.',
+  'This permit once completely closed should be retained for 1 year (12 months).',
   'Permit should be renewed and closed within the same day only.',
   'If work involves confined space or height, obtain the specific PTW.',
   'Entry should be made in PTW register; fill LOTO details if applicable.',

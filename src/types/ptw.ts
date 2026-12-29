@@ -140,6 +140,7 @@ export interface HeightPermitFormData {
     handedOverBy?: string;
     closedBy?: string;
   };
+  termsAcceptedIndices?: number[];
 }
 
 export interface HotPermitFormData {

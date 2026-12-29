@@ -108,7 +108,7 @@ export const HEIGHT_SCAFFOLD_CHECKS: HeightCheckItem[] = [
 
 export const HEIGHT_MANDATORY_INSTRUCTIONS: string[] = [
   'Only trained personnel can issue and receive this permit.',
-  'This permit once completely closed should be retained for 6 months.',
+  'This permit once completely closed should be retained for 1 year (12 months).',
   'Mandatory for any job planned at an elevation of 1.8 meters or more.',
   'Risk Assessment and Method Statement must be prepared before starting work at height.',
   'No person is allowed to work below the surface; necessary barricading must be done.',
@@ -195,5 +195,6 @@ export function createEmptyHeightPermitForm(): HeightPermitFormData {
       handedOverBy: '',
       closedBy: '',
     },
+    termsAcceptedIndices: [],
   };
 }

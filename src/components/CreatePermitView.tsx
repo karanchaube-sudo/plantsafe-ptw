@@ -41,6 +41,7 @@ import {
   createEmptyGeneralPermitForm,
 } from '@/src/constants/generalPermit';
 import {
+  HEIGHT_MANDATORY_INSTRUCTIONS,
   HEIGHT_PPE_COLUMNS,
   createEmptyHeightPermitForm,
 } from '@/src/constants/heightPermit';
@@ -393,6 +394,13 @@ export function CreatePermitView({
     if (!receiverSignature) {
       errors.receiverSignature = 'Permit Receiver ka digital signature compulsory hai.';
     }
+    if (permitType === PermitType.HEIGHT_WORK) {
+      const accepted = new Set(heightForm.termsAcceptedIndices ?? []);
+      const allAccepted = HEIGHT_MANDATORY_INSTRUCTIONS.every((_, idx) => accepted.has(idx));
+      if (!allAccepted) {
+        errors.heightTerms = `Please accept all ${HEIGHT_MANDATORY_INSTRUCTIONS.length} Terms & Conditions points to issue this Work at Height permit.`;
+      }
+    }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -473,11 +481,32 @@ export function CreatePermitView({
     };
   }
 
+  const heightTermsAcceptedCount =
+    permitType === PermitType.HEIGHT_WORK
+      ? HEIGHT_MANDATORY_INSTRUCTIONS.filter((_, idx) =>
+          (heightForm.termsAcceptedIndices ?? []).includes(idx),
+        ).length
+      : HEIGHT_MANDATORY_INSTRUCTIONS.length;
+  const allHeightTermsAccepted =
+    permitType !== PermitType.HEIGHT_WORK ||
+    heightTermsAcceptedCount === HEIGHT_MANDATORY_INSTRUCTIONS.length;
+
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setFormError(null);
 
-    if (!validate() || !lotoPhoto || !areaPhoto || !issuerSignature || !receiverSignature) {
+    const valid = validate();
+    if (!allHeightTermsAccepted) {
+      setFormError(
+        `Terms & Conditions compulsory: ${heightTermsAcceptedCount} / ${HEIGHT_MANDATORY_INSTRUCTIONS.length} accepted. Please click and tick all points.`,
+      );
+      document
+        .getElementById('height-terms-conditions')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    if (!valid || !lotoPhoto || !areaPhoto || !issuerSignature || !receiverSignature) {
       setFormError('Please complete all highlighted required fields, evidence photos, and both digital signatures.');
       return;
     }
@@ -490,6 +519,16 @@ export function CreatePermitView({
 
   async function handleConfirmIssue() {
     setFormError(null);
+    if (!allHeightTermsAccepted) {
+      setReviewData(null);
+      setFormError(
+        `Terms & Conditions compulsory: please accept all ${HEIGHT_MANDATORY_INSTRUCTIONS.length} points.`,
+      );
+      document
+        .getElementById('height-terms-conditions')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (!lotoPhoto || !areaPhoto || !issuerSignature || !receiverSignature) {
       setReviewData(null);
       return;
@@ -1546,9 +1585,23 @@ export function CreatePermitView({
         ) : permitType === PermitType.HEIGHT_WORK ? (
           <HeightPermitFormSection
             value={heightForm}
-            onChange={setHeightForm}
+            onChange={(next) => {
+              setHeightForm(next);
+              const accepted = new Set(next.termsAcceptedIndices ?? []);
+              if (
+                fieldErrors.heightTerms &&
+                HEIGHT_MANDATORY_INSTRUCTIONS.every((_, idx) => accepted.has(idx))
+              ) {
+                setFieldErrors((prev) => {
+                  const copy = { ...prev };
+                  delete copy.heightTerms;
+                  return copy;
+                });
+              }
+            }}
             isolatorSignature={isolatorSignature}
             onIsolatorSignatureChange={setIsolatorSignature}
+            termsError={fieldErrors.heightTerms}
           />
         ) : permitType === PermitType.HOT_WORK ? (
           <HotPermitFormSection
@@ -2240,6 +2293,29 @@ export function CreatePermitView({
           </div>
         )}
 
+        {permitType === PermitType.HEIGHT_WORK && !allHeightTermsAccepted && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-semibold text-amber-950 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Terms &amp; Conditions compulsory: {heightTermsAcceptedCount} /{' '}
+                {HEIGHT_MANDATORY_INSTRUCTIONS.length} accepted. Sabhi points tick karne ke baad hi permit issue hoga.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById('height-terms-conditions')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }
+              className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              Go to Terms &amp; Conditions
+            </button>
+          </div>
+        )}
+
         <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
           <div className="flex items-center gap-2">
             <button
@@ -2274,8 +2350,13 @@ export function CreatePermitView({
             </button>
             <button
               type="submit"
-              disabled={submitting}
-              className="min-h-[46px] px-6 py-2.5 rounded-lg bg-[#0052CC] hover:bg-[#003D99] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+              disabled={submitting || !allHeightTermsAccepted}
+              title={
+                !allHeightTermsAccepted
+                  ? `Accept all ${HEIGHT_MANDATORY_INSTRUCTIONS.length} Terms & Conditions points first`
+                  : undefined
+              }
+              className="min-h-[46px] px-6 py-2.5 rounded-lg bg-[#0052CC] hover:bg-[#003D99] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Issuing Permit...' : 'Review & Issue Permit'}
             </button>

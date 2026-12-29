@@ -1,6 +1,7 @@
 import {
   HEIGHT_ALL_HAZARDS,
   HEIGHT_LADDER_CHECKS,
+  HEIGHT_MANDATORY_INSTRUCTIONS,
   HEIGHT_PERMIT_DOC_META,
   HEIGHT_SCAFFOLD_CHECKS,
 } from '@/src/constants/heightPermit';
@@ -348,6 +349,37 @@ export function HeightPermitSummaryView({
             )}
           </div>
         )}
+      </div>
+
+      {/* Terms & Conditions Acceptance Summary */}
+      <div className="border border-emerald-200 rounded-lg overflow-hidden">
+        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-emerald-950">
+            Terms &amp; Conditions — Mandatory Instructions
+          </span>
+          <span className="font-bold text-emerald-800">
+            {(data.termsAcceptedIndices ?? []).length} / {HEIGHT_MANDATORY_INSTRUCTIONS.length} Accepted
+          </span>
+        </div>
+        <div className="p-3.5 bg-white grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+          {HEIGHT_MANDATORY_INSTRUCTIONS.map((rule, idx) => {
+            const accepted = (data.termsAcceptedIndices ?? []).includes(idx);
+            return (
+              <div key={rule} className="flex items-start gap-1.5">
+                <span
+                  className={`font-bold shrink-0 ${
+                    accepted ? 'text-emerald-700' : 'text-slate-400'
+                  }`}
+                >
+                  {accepted ? '✓' : '○'}
+                </span>
+                <span className={accepted ? 'text-slate-800' : 'text-slate-400'}>
+                  {idx + 1}. {rule}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

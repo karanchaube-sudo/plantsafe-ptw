@@ -406,7 +406,7 @@ function addCard(slide, x, y, w, h, fill = C.white, border = C.border, radius = 
     ['Zero Real-Time Visibility', 'Supervisors cannot see all active Hot, Height, or Confined permits at one glance.'],
     ['Incomplete Checklists', 'Tick boxes, gas readings, or food safety checks can be accidentally skipped.'],
     ['No Photo Proof of LOTO', 'Hard to verify locks, tags, barricading, or housekeeping after permit closure.'],
-    ['Difficult Audit Retrieval', 'Filing paper binders for 6-month EHS retention makes audits slow and error-prone.'],
+    ['Difficult Audit Retrieval', 'Filing paper binders for 1-year EHS retention makes audits slow and error-prone.'],
     ['Illegible Handwriting', 'Names, lock numbers, and remarks become hard to trace during incident reviews.'],
   ];
   beforePoints.forEach(([head, desc], i) => {
@@ -1328,7 +1328,7 @@ function addCard(slide, x, y, w, h, fill = C.white, border = C.border, radius = 
       ],
     },
     {
-      badge: '6-MONTH RETENTION',
+      badge: '1-YEAR RETENTION',
       title: 'History Archive & CSV Export',
       color: C.indigo,
       soft: C.indigoSoft,
@@ -1645,7 +1645,7 @@ function addCard(slide, x, y, w, h, fill = C.white, border = C.border, radius = 
     { val: '100%', title: 'Paperless Workflow', desc: 'Eliminates manual permit books, clipping boards & lost sheets.', color: '10B981' },
     { val: '4', title: 'EHS Permit Formats', desc: 'General, Height, Hot Work & Confined Space fully digitized.', color: '3B82F6' },
     { val: '3-Way', title: 'Digital Sign-Offs', desc: 'Verified Issuer, Receiver & Isolator signatures on every job.', color: 'F59E0B' },
-    { val: '24/7', title: 'Live Audit Readiness', desc: 'Instant PDF, CSV exports & 6-month searchable digital archive.', color: '818CF8' },
+    { val: '24/7', title: 'Live Audit Readiness', desc: 'Instant PDF, CSV exports & 1-year searchable digital archive.', color: '818CF8' },
   ];
 
   metrics.forEach((m, i) => {

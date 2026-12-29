@@ -91,7 +91,7 @@ export const HOT_PPE_COLUMNS: HotPpeColumn[] = [
 ];
 
 export const HOT_MANDATORY_INSTRUCTIONS: string[] = [
-  'This permit once completely closed should be retained for 6 months.',
+  'This permit once completely closed should be retained for 1 year (12 months).',
   'Permit should be renewed within the same day only; obtain specific PTW for confined space or height work.',
   'Entry should be made in the PTW register; fill LOTO details if applicable.',
   'Valid only for the day/date mentioned; fresh permit required for another date.',

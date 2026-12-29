@@ -141,7 +141,7 @@ const SLIDES: SlidePreview[] = [
     highlights: [
       { heading: 'WhatsApp & SMS Deep-Links', detail: 'One-tap summary with direct ?approve= link for instant review.' },
       { heading: 'Official Print-Ready PDF', detail: 'Complete Level 3 / Level 4 layout with Doc ID, ticks, signatures & photos.' },
-      { heading: '6-Month Digital Archive', detail: 'Searchable history filtered by date range, shift, permit type & status.' },
+      { heading: '1-Year Digital Archive', detail: 'Searchable history filtered by date range, shift, permit type & status.' },
       { heading: '1-Click CSV Export', detail: 'Audit-ready spreadsheets for Excel and corporate EHS analytics.' },
     ],
   },
@@ -187,7 +187,7 @@ const SLIDES: SlidePreview[] = [
       { heading: '100% Paperless', detail: 'Replaces physical permit books & lost sheets' },
       { heading: '4 EHS Formats', detail: 'General, Height, Hot Work & Confined Space' },
       { heading: '3-Way Signatures', detail: 'Issuer, Receiver & Isolator digitally recorded' },
-      { heading: '24/7 Audit Ready', detail: 'Instant PDF, CSV & searchable 6-month archive' },
+      { heading: '24/7 Audit Ready', detail: 'Instant PDF, CSV & searchable 1-year archive' },
     ],
   },
 ];

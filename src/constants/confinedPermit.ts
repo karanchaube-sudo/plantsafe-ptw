@@ -122,7 +122,7 @@ export const CONFINED_PPE_COLUMNS: ConfinedPpeColumn[] = [
 ];
 
 export const CONFINED_GENERAL_INSTRUCTIONS: string[] = [
-  'This permit once completely closed should be retained for 6 months.',
+  'This permit once completely closed should be retained for 1 year (12 months).',
   'Permit should be renewed within the same day only.',
   'For any job planned in a confined space, obtaining this permit is mandatory.',
   'Work location should be part of the site confined space list (black letters with yellow background).',

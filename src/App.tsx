@@ -104,7 +104,7 @@ export default function App() {
     const q = query(
       collection(db, 'permits'),
       where('isPublic', '==', true),
-      limit(150),
+      limit(1500),
     );
 
     const unsubscribe = onSnapshot(

@@ -173,6 +173,13 @@ function sanitizeHeightForm(raw: HeightPermitFormData, hasIsolatorSig: boolean):
       handedOverBy: (pi.handedOverBy ?? '').trim().slice(0, 80),
       closedBy: (pi.closedBy ?? '').trim().slice(0, 80),
     },
+    termsAcceptedIndices: Array.from(
+      new Set(
+        (raw.termsAcceptedIndices ?? []).filter(
+          (n): n is number => Number.isInteger(n) && n >= 0 && n < 20,
+        ),
+      ),
+    ).sort((a, b) => a - b),
   };
 }
 
