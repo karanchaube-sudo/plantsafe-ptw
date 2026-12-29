@@ -78,7 +78,7 @@ export function BritanniaIdModal({
       return;
     }
     if (!isValidBritanniaId(cleaned)) {
-      setError(`Sirf @${BRITANNIA_DOMAIN} email ID allowed hai (e.g., name@${BRITANNIA_DOMAIN}).`);
+      setError('This email ID is not authorized to operate the Britannia PTW app.');
       return;
     }
     setError(null);

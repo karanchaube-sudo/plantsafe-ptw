@@ -4,6 +4,70 @@ const ACCOUNT_STORAGE_KEY = 'brit_ptw_device_account_v1';
 const UNLOCKED_SESSION_KEY = 'brit_ptw_session_unlocked';
 const PBKDF2_ITERATIONS = 100000;
 
+export const AUTHORIZED_BRITANNIA_EMAILS = new Set<string>([
+  'aayushia@britindia.com',
+  'abhipandey@britindia.com',
+  'ajaydeewakar@britindia.com',
+  'alokkumarg@britindia.com',
+  'alokp@britindia.com',
+  'amank@britindia.com',
+  'ankusht@britindia.com',
+  'arnavsingh@britindia.com',
+  'arunsingh@britindia.com',
+  'sharmaak@britindia.com',
+  'ashishr@britindia.com',
+  'atkiyabeg@britindia.com',
+  'avinash@britindia.com',
+  'dheersingh@britindia.com',
+  'fuzailaq@britindia.com',
+  'garvitjeena@britindia.com',
+  'hemantsingh@britindia.com',
+  'joydebguha@britindia.com',
+  'karanchaube@britindia.com',
+  'krishnas@britindia.com',
+  'kumkuma@britindia.com',
+  'lakshmisingh@britindia.com',
+  'manishpal@britindia.com',
+  'mdnabijaan@britindia.com',
+  'mohits@britindia.com',
+  'narayanj@britindia.com',
+  'naveenkalyan@britindia.com',
+  'navneetk1@britindia.com',
+  'nidhis@britindia.com',
+  'nikhileshp@britindia.com',
+  'nirajgupta@britindia.com',
+  'nitinsharma@britindia.com',
+  'omprakashs@britindia.com',
+  'padamcj@britindia.com',
+  'kparveen@britindia.com',
+  'pawankumar@britindia.com',
+  'pawankr@britindia.com',
+  'poojasharma@britindia.com',
+  'prabhakars@britindia.com',
+  'pradeeps2@britindia.com',
+  'radhikat@britindia.com',
+  'rakeshhalder@britindia.com',
+  'ravisingh@britindia.com',
+  'rohansingh1@britindia.com',
+  'sanjayrawat@britindia.com',
+  'sabyasachib@britindia.com',
+  'sachinrawat@britindia.com',
+  'sanjeevb@britindia.com',
+  'sejalkapoor@britindia.com',
+  'shalupriya@britindia.com',
+  'shikhag@britindia.com',
+  'subhashs@britindia.com',
+  'sudhakars@britindia.com',
+  'suruchik@britindia.com',
+  'vikasgoel@britindia.com',
+  'vinayku@britindia.com',
+  'vktripathi@britindia.com',
+  'vinodtiwari@britindia.com',
+  'vishakhag@britindia.com',
+  'vivekkr@britindia.com',
+  'zainabs@britindia.com',
+]);
+
 export interface DeviceAccountRecord {
   email: string;
   salt: string;
@@ -21,7 +85,7 @@ export function normalizeBritanniaId(raw: string): string {
 export function isValidBritanniaId(raw: string | null | undefined): boolean {
   if (!raw) return false;
   const email = normalizeBritanniaId(raw);
-  return /^[^\s@]+@britindia\.com$/.test(email);
+  return AUTHORIZED_BRITANNIA_EMAILS.has(email);
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -164,7 +228,7 @@ export function getUnlockedSessionEmail(): string {
 export async function setupDeviceAccount(email: string, password: string): Promise<string> {
   const normalized = normalizeBritanniaId(email);
   if (!isValidBritanniaId(normalized)) {
-    throw new Error(`Enter a valid @${BRITANNIA_DOMAIN} email ID.`);
+    throw new Error('This email ID is not authorized to operate the Britannia PTW app.');
   }
   if (password.length < 4) {
     throw new Error('Password must be at least 4 characters long.');

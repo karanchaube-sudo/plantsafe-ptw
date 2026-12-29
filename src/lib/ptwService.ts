@@ -519,7 +519,7 @@ export async function createPermit(input: CreatePermitInput): Promise<string> {
     throw new Error('Issuer and Receiver names are required.');
   }
   if (!isValidBritanniaId(issuerEmail)) {
-    throw new Error('A valid @britindia.com Britannia ID is compulsory for the Permit Issuer.');
+    throw new Error('This email ID is not authorized to operate the Britannia PTW app.');
   }
 
   const year = new Date().getFullYear();

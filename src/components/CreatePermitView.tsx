@@ -365,7 +365,7 @@ export function CreatePermitView({
     if (!cleanIssuerEmail) {
       errors.issuerEmail = `Issuer Britannia ID (@${BRITANNIA_DOMAIN}) dalna compulsory hai.`;
     } else if (!isValidBritanniaId(cleanIssuerEmail)) {
-      errors.issuerEmail = `Sirf @${BRITANNIA_DOMAIN} email ID allowed hai (e.g., name@${BRITANNIA_DOMAIN}).`;
+      errors.issuerEmail = 'This email ID is not authorized to operate the Britannia PTW app.';
     }
     if (!issuingDepartment) {
       errors.issuingDepartment = 'Select the issuing department.';
@@ -561,9 +561,9 @@ export function CreatePermitView({
         setReviewData(null);
         setFieldErrors((p) => ({
           ...p,
-          issuerEmail: `Sirf @${BRITANNIA_DOMAIN} email ID allowed hai.`,
+          issuerEmail: 'This email ID is not authorized to operate the Britannia PTW app.',
         }));
-        setFormError(`Valid Issuer Britannia ID (@${BRITANNIA_DOMAIN}) is compulsory.`);
+        setFormError('Only authorized @britindia.com email IDs can issue permits.');
         return;
       }
       saveVerifiedBritanniaId(cleanIssuerEmail);

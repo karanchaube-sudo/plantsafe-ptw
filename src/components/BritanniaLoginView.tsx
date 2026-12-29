@@ -63,7 +63,7 @@ export function BritanniaLoginView({ onVerified }: BritanniaLoginViewProps) {
     }
     if (!isValidBritanniaId(cleaned)) {
       setError(
-        `Only @${BRITANNIA_DOMAIN} email IDs are allowed (e.g., name@${BRITANNIA_DOMAIN}).`,
+        `This email ID is not authorized to operate the Britannia PTW app.`,
       );
       return;
     }
