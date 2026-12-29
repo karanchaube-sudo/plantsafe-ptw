@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PERMIT_TYPES, formatShiftLabel, getApproverRoleForShift } from '@/src/constants/ptw';
+import { parseClosingRemarks } from '@/src/lib/closingChecks';
 import { exportPermitPdf } from '@/src/lib/exportPdf';
 import {
   fetchPermitContacts,
@@ -820,18 +821,95 @@ export function PermitDetailModal({
             )}
 
             {/* Closing Record (if closed) */}
-            {permit.status === PermitStatus.CLOSED && (
-              <div className="border border-slate-300 bg-slate-50 rounded-lg p-4 space-y-1.5">
-                <h3 className="text-sm font-bold text-slate-900">Permit Closure Record</h3>
-                <div className="text-xs text-slate-700 tabular-nums">
-                  Closed by <span className="font-semibold">{permit.closedByName || 'Supervisor'}</span>{' '}
-                  on <span className="font-semibold">{formatTimestamp(permit.closedAt)}</span>
+            {permit.status === PermitStatus.CLOSED && (() => {
+              const parsed = parseClosingRemarks(permit.closingRemarks);
+              return (
+                <div
+                  className={`border rounded-lg p-4 space-y-2.5 ${
+                    parsed?.noWorkDone
+                      ? 'border-amber-300 bg-amber-50'
+                      : 'border-slate-300 bg-slate-50'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">Permit Closure Record</h3>
+                    {parsed?.noWorkDone && (
+                      <span className="inline-block px-2 py-0.5 rounded bg-amber-200 border border-amber-400 text-[10px] font-bold text-amber-950 uppercase">
+                        No Work Done — Power Not Restored
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-700 tabular-nums">
+                    Closed by <span className="font-semibold">{permit.closedByName || 'Supervisor'}</span>{' '}
+                    on <span className="font-semibold">{formatTimestamp(permit.closedAt)}</span>
+                  </div>
+
+                  {parsed?.isStructured && !parsed.noWorkDone && (
+                    <div className="border border-slate-200 rounded-lg overflow-hidden bg-white text-xs">
+                      <div className="bg-slate-100 px-3 py-1.5 font-bold text-slate-800 border-b border-slate-200">
+                        Equipment Verification, Transit LOTO &amp; Hand Back
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-slate-200">
+                        {[
+                          { label: 'Start button pressed?', val: parsed.pressedStartButton },
+                          { label: 'Field inspection by receiver?', val: parsed.fieldInspectionDone },
+                          { label: 'Understood precautions & First Aid?', val: parsed.readPermitFirstAid },
+                          { label: 'Transit LOTO required?', val: parsed.transitLotoRequired },
+                          { label: 'LOTO Restored / Removed', val: parsed.lotoRestored },
+                          { label: 'Critical Checks Done', val: parsed.criticalChecksDone },
+                        ].map((row) => (
+                          <div
+                            key={row.label}
+                            className="bg-white px-3 py-2 flex items-center justify-between gap-2"
+                          >
+                            <span className="text-slate-700">{row.label}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded border text-[10px] font-bold ${
+                                row.val === 'YES'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : row.val === 'NO'
+                                    ? 'bg-red-50 text-red-800 border-red-200'
+                                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                              }`}
+                            >
+                              {row.val === 'NA' ? 'N/A' : row.val || '—'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {parsed.transitLotoRequired === 'YES' && (
+                        <div className="px-3 py-2 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+                          {parsed.transitLotoLockNo && (
+                            <span>
+                              <strong>Transit Lock:</strong> {parsed.transitLotoLockNo}
+                            </span>
+                          )}
+                          {parsed.transitLotoAppliedBy && (
+                            <span>
+                              <strong>Applied By:</strong> {parsed.transitLotoAppliedBy}
+                            </span>
+                          )}
+                          {parsed.equipmentLotoLockNo && (
+                            <span>
+                              <strong>Equip Lock:</strong> {parsed.equipmentLotoLockNo}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {parsed?.notes && (
+                    <p className="text-sm text-slate-800 pt-0.5">
+                      <span className="font-semibold text-slate-600 text-xs uppercase mr-1">
+                        Notes:
+                      </span>
+                      {parsed.notes}
+                    </p>
+                  )}
                 </div>
-                {permit.closingRemarks && (
-                  <p className="text-sm text-slate-800 pt-1">{permit.closingRemarks}</p>
-                )}
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       </div>

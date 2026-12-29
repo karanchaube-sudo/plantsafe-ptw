@@ -5,6 +5,7 @@ import {
   HEIGHT_PERMIT_DOC_META,
   HEIGHT_SCAFFOLD_CHECKS,
 } from '@/src/constants/heightPermit';
+import { parseBreakdownTypes } from '@/src/components/BreakdownTypeMultiSelect';
 import type { HeightPermitFormData, YesNo, YesNoNa } from '@/src/types/ptw';
 
 interface HeightPermitSummaryViewProps {
@@ -96,7 +97,7 @@ export function HeightPermitSummaryView({
         <div className="divide-y divide-slate-200 text-xs">
           <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 bg-white">
             <span className="font-medium text-slate-800">1. Normal Supply / Back Up Supply</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-slate-500">Normal:</span>
               <StatusPill value={ei.normalSupply} />
               <span className="text-slate-500 ml-1">Backup:</span>
@@ -106,6 +107,14 @@ export function HeightPermitSummaryView({
                   Lock: {ei.electricalLockNo}
                 </span>
               )}
+              {parseBreakdownTypes(ei.breakdownType).map((bt) => (
+                <span
+                  key={bt}
+                  className="bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded text-[11px] font-semibold text-blue-900"
+                >
+                  Breakdown: {bt}
+                </span>
+              ))}
             </div>
           </div>
           <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 bg-white">
@@ -299,7 +308,12 @@ export function HeightPermitSummaryView({
         </div>
       </div>
 
-      {/* Sections H–J */}
+      {/* Sections H–J (only shown for legacy permits with issue-time data) */}
+      {(pi.criticalChecksDone ||
+        pi.transitLotoRequired === 'YES' ||
+        pi.understoodWorkAndRisk ||
+        pi.handedOverBy ||
+        pi.closedBy) && (
       <div className="border border-slate-200 rounded-lg overflow-hidden">
         <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 text-xs font-bold text-slate-900">
           Sections H–J: Receiver Responsibility, Transit LOTO &amp; Hand Over
@@ -350,6 +364,7 @@ export function HeightPermitSummaryView({
           </div>
         )}
       </div>
+      )}
 
       {/* Terms & Conditions Acceptance Summary */}
       <div className="border border-emerald-200 rounded-lg overflow-hidden">

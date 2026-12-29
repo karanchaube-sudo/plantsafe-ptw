@@ -4,6 +4,7 @@ import {
   GENERAL_MATERIAL_MOVEMENT_ITEMS,
   GENERAL_PERMIT_DOC_META,
 } from '@/src/constants/generalPermit';
+import { parseBreakdownTypes } from '@/src/components/BreakdownTypeMultiSelect';
 import type { GeneralPermitFormData, YesNo, YesNoNa } from '@/src/types/ptw';
 
 interface GeneralPermitSummaryViewProps {
@@ -90,7 +91,7 @@ export function GeneralPermitSummaryView({
         <div className="divide-y divide-slate-200 text-xs">
           <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 bg-white">
             <span className="font-medium text-slate-800">1. Normal Supply / Back Up Supply</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-slate-500">Normal:</span>
               <StatusPill value={ei.normalSupply} />
               <span className="text-slate-500 ml-1">Backup:</span>
@@ -100,6 +101,14 @@ export function GeneralPermitSummaryView({
                   Lock: {ei.electricalLockNo}
                 </span>
               )}
+              {parseBreakdownTypes(ei.breakdownType).map((bt) => (
+                <span
+                  key={bt}
+                  className="bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded text-[11px] font-semibold text-blue-900"
+                >
+                  Breakdown: {bt}
+                </span>
+              ))}
             </div>
           </div>
           <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 bg-white">
@@ -198,7 +207,11 @@ export function GeneralPermitSummaryView({
         </div>
       </div>
 
-      {/* Post-Isolation / Transit LOTO */}
+      {/* Post-Isolation / Transit LOTO (only shown for legacy permits with issue-time data) */}
+      {(pi.lotoRestored ||
+        pi.criticalChecksDone ||
+        pi.transitLotoRequired === 'YES' ||
+        pi.readPermitFirstAid) && (
       <div className="border border-slate-200 rounded-lg overflow-hidden">
         <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 text-xs font-bold text-slate-900">
           Receiver Verification, Transit LOTO &amp; Hand Back
@@ -232,6 +245,7 @@ export function GeneralPermitSummaryView({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import {
   HOT_PERMIT_DOC_META,
   HOT_WHILE_FLAME_PRECAUTIONS,
 } from '@/src/constants/hotPermit';
+import { parseBreakdownTypes } from '@/src/components/BreakdownTypeMultiSelect';
 import type { HotPermitFormData, YesNo, YesNoNa } from '@/src/types/ptw';
 
 interface HotPermitSummaryViewProps {
@@ -162,12 +163,20 @@ export function HotPermitSummaryView({
           </div>
           <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-slate-800">2. Process Isolated</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {ei.lockNo && (
                 <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
                   Lock: {ei.lockNo}
                 </span>
               )}
+              {parseBreakdownTypes(ei.breakdownType).map((bt) => (
+                <span
+                  key={bt}
+                  className="bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded text-[11px] font-semibold text-blue-900"
+                >
+                  Breakdown: {bt}
+                </span>
+              ))}
               <StatusPill value={ei.processIsolated} />
             </div>
           </div>
@@ -237,7 +246,11 @@ export function HotPermitSummaryView({
         </div>
       </div>
 
-      {/* Sections F & H */}
+      {/* Sections F & H (only shown for legacy permits with issue-time data) */}
+      {(pi.criticalChecksDone ||
+        pi.transitLotoRequired === 'YES' ||
+        pi.handedBackBy ||
+        pi.closedBy) && (
       <div className="border border-slate-200 rounded-lg overflow-hidden">
         <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 text-xs font-bold text-slate-900">
           Sections F &amp; H: Transit LOTO &amp; Hand Back
@@ -281,6 +294,7 @@ export function HotPermitSummaryView({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

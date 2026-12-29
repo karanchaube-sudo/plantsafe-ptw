@@ -234,8 +234,8 @@ export function createEmptyHeightPermitForm(): HeightPermitFormData {
     postIsolation: {
       pressedStartButton: 'NA',
       electricallyMechanicallyIsolated: 'NA',
-      fieldInspectionDone: 'YES',
-      understoodWorkAndRisk: 'YES',
+      fieldInspectionDone: 'NA',
+      understoodWorkAndRisk: undefined,
       transitLotoRequired: 'NO',
       transitLotoLockNo: '',
       transitLotoAppliedBy: '',

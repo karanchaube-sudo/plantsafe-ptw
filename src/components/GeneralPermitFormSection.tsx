@@ -15,6 +15,7 @@ import {
   GENERAL_RETENTION_RULES,
   type GeneralCheckItem,
 } from '@/src/constants/generalPermit';
+import { BreakdownTypeMultiSelect } from '@/src/components/BreakdownTypeMultiSelect';
 import { SignaturePadField } from '@/src/components/SignaturePadField';
 import type {
   GeneralPermitFormData,
@@ -155,7 +156,6 @@ export function GeneralPermitFormSection({
 }: GeneralPermitFormSectionProps) {
   const ei = value.energyIsolation;
   const fs = value.foodSafety ?? {};
-  const pi = value.postIsolation ?? {};
   const workers = value.workingPersons ?? ['', '', '', ''];
 
   const updateEi = (patch: Partial<GeneralPermitFormData['energyIsolation']>) => {
@@ -169,13 +169,6 @@ export function GeneralPermitFormSection({
     onChange({
       ...value,
       foodSafety: { ...fs, ...patch },
-    });
-  };
-
-  const updatePi = (patch: Partial<NonNullable<GeneralPermitFormData['postIsolation']>>) => {
-    onChange({
-      ...value,
-      postIsolation: { ...pi, ...patch },
     });
   };
 
@@ -277,18 +270,30 @@ export function GeneralPermitFormSection({
                   उपकरण से बिजली काट दिया गया है (लॉकआउट और टैग आउट)
                 </div>
               </div>
-              <div className="w-full lg:w-64 shrink-0">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Electrical Lock Number(s) (लॉक नंबर)
-                </label>
-                <input
-                  type="text"
-                  value={ei.electricalLockNo ?? ''}
-                  onChange={(e) => updateEi({ electricalLockNo: e.target.value })}
-                  maxLength={60}
-                  placeholder="e.g., LOTO-E-102"
-                  className="w-full min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0052CC]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:w-[500px] shrink-0">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Electrical Lock Number(s) (लॉक नंबर)
+                  </label>
+                  <input
+                    type="text"
+                    value={ei.electricalLockNo ?? ''}
+                    onChange={(e) => updateEi({ electricalLockNo: e.target.value })}
+                    maxLength={60}
+                    placeholder="e.g., LOTO-E-102"
+                    className="w-full min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0052CC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Breakdown Type (ब्रेकडाउन प्रकार)
+                  </label>
+                  <BreakdownTypeMultiSelect
+                    ariaLabel="Breakdown Type"
+                    value={ei.breakdownType ?? ''}
+                    onChange={(next) => updateEi({ breakdownType: next })}
+                  />
+                </div>
               </div>
             </div>
 
@@ -560,138 +565,23 @@ export function GeneralPermitFormSection({
         </div>
       </section>
 
-      {/* Post-Isolation / Receiver Verification & Transit LOTO */}
+      {/* Retention Rules & Closure Verification Notice */}
       <section className="bg-white border border-slate-300 rounded-xl overflow-hidden">
         <div className="bg-slate-100 border-b border-slate-200 px-5 py-3">
           <h3 className="text-sm sm:text-base font-bold text-slate-900">
-            Equipment Verification, Transit LOTO &amp; Hand Back
+            Closure Verification &amp; Retention Policy
           </h3>
-          <p className="text-[11px] text-slate-500">
-            Reverse side checks from BRIT/LKO/EHS/LEVEL 4 F-43
+          <p className="text-[11px] text-slate-600 mt-0.5">
+            Equipment Verification, Transit LOTO, LOTO Restored / Removed &amp; Hand Back checks
+            will be filled when closing this permit (or mark <strong>No Work Done</strong> if power cannot be restored).
           </p>
         </div>
-        <div className="divide-y divide-slate-200">
-          <div className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div>
-              <div className="text-sm font-medium text-slate-900">
-                Have you pressed the start button?
-              </div>
-              <div className="text-[11px] text-slate-500">क्या आपने स्टार्ट बटन दबाया है?</div>
-            </div>
-            <YesNoNaToggle
-              label="Pressed start button"
-              value={pi.pressedStartButton ?? 'NA'}
-              onChange={(val) => updatePi({ pressedStartButton: val })}
-            />
-          </div>
-
-          <div className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div>
-              <div className="text-sm font-medium text-slate-900">
-                Plant / equipment field inspection carried out by receiver?
-              </div>
-              <div className="text-[11px] text-slate-500">
-                संयंत्र / उपकरण फील्ड निरीक्षण रिसीवर द्वारा किया गया है?
-              </div>
-            </div>
-            <YesNoNaToggle
-              label="Field inspection done"
-              value={pi.fieldInspectionDone ?? 'YES'}
-              onChange={(val) => updatePi({ fieldInspectionDone: val })}
-            />
-          </div>
-
-          <div className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div>
-              <div className="text-sm font-medium text-slate-900">
-                Read permit, understood precautions &amp; know nearest First Aid location?
-              </div>
-              <div className="text-[11px] text-slate-500">
-                सावधानियों को समझ गया हूँ और निकटतम प्राथमिक चिकित्सा स्थान पता है।
-              </div>
-            </div>
-            <YesNoNaToggle
-              label="Understood precautions and First Aid location"
-              includeNa={false}
-              value={pi.readPermitFirstAid ?? 'YES'}
-              onChange={(val) => updatePi({ readPermitFirstAid: val as YesNo })}
-            />
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-3 bg-slate-50/60">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div>
-                <div className="text-sm font-semibold text-slate-900">
-                  Whether Transit LOTO required?
-                </div>
-                <div className="text-[11px] text-slate-500">क्या ट्रांजिट लोटो की आवश्यकता है?</div>
-              </div>
-              <YesNoNaToggle
-                label="Transit LOTO required"
-                includeNa={false}
-                value={pi.transitLotoRequired ?? 'NO'}
-                onChange={(val) => updatePi({ transitLotoRequired: val as YesNo })}
-              />
-            </div>
-
-            {pi.transitLotoRequired === 'YES' && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <input
-                  type="text"
-                  value={pi.transitLotoLockNo ?? ''}
-                  onChange={(e) => updatePi({ transitLotoLockNo: e.target.value })}
-                  maxLength={50}
-                  placeholder="Transit LOTO Lock No."
-                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
-                />
-                <input
-                  type="text"
-                  value={pi.transitLotoAppliedBy ?? ''}
-                  onChange={(e) => updatePi({ transitLotoAppliedBy: e.target.value })}
-                  maxLength={80}
-                  placeholder="Transit LOTO Applied By"
-                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={pi.equipmentLotoLockNo ?? ''}
-                  onChange={(e) => updatePi({ equipmentLotoLockNo: e.target.value })}
-                  maxLength={50}
-                  placeholder="Equipment LOTO Lock No."
-                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <span className="text-xs font-semibold text-slate-800">LOTO Restored / Removed</span>
-              <YesNoNaToggle
-                label="LOTO Restored / Removed"
-                includeNa={false}
-                value={pi.lotoRestored}
-                onChange={(val) => updatePi({ lotoRestored: val as YesNo })}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-              <span className="text-xs font-semibold text-slate-800">Critical Checks Done</span>
-              <YesNoNaToggle
-                label="Critical Checks Done"
-                includeNa={false}
-                value={pi.criticalChecksDone}
-                onChange={(val) => updatePi({ criticalChecksDone: val as YesNo })}
-              />
-            </div>
-          </div>
-
-          <div className="px-4 sm:px-5 py-3 bg-slate-50 text-[11px] text-slate-600">
-            <ul className="list-disc pl-4 space-y-0.5">
-              {GENERAL_RETENTION_RULES.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </div>
+        <div className="px-4 sm:px-5 py-3 bg-slate-50 text-[11px] text-slate-600">
+          <ul className="list-disc pl-4 space-y-0.5">
+            {GENERAL_RETENTION_RULES.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
         </div>
       </section>
     </div>

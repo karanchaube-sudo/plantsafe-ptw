@@ -126,6 +126,16 @@ export const PERMIT_TYPE_LIST: PermitTypeConfig[] = [
   PERMIT_TYPES[PermitType.GENERAL_WORK],
 ];
 
+export const BREAKDOWN_TYPES: string[] = [
+  'Electrical',
+  'Mechanical',
+  'Hydraulic',
+  'Pneumatic',
+  'Instrumentation & Control',
+  'Process / Thermal / Utility',
+  'Civil / Structural',
+];
+
 export const SHIFT_OPTIONS: { code: ShiftCode; label: string; hours: string }[] = [
   { code: ShiftCode.A, label: 'Shift A', hours: '06:00 – 14:00' },
   { code: ShiftCode.B, label: 'Shift B', hours: '14:00 – 22:00' },

@@ -5,6 +5,7 @@ import {
   CONFINED_PERMIT_DOC_META,
   CONFINED_PROCESS_ITEMS,
 } from '@/src/constants/confinedPermit';
+import { parseBreakdownTypes } from '@/src/components/BreakdownTypeMultiSelect';
 import type { ConfinedPermitFormData, YesNo, YesNoNa } from '@/src/types/ptw';
 
 interface ConfinedPermitSummaryViewProps {
@@ -99,9 +100,19 @@ export function ConfinedPermitSummaryView({
         </div>
         <div className="divide-y divide-slate-200 text-xs bg-white">
           <div className="px-4 py-2 space-y-1">
-            <div className="font-bold text-slate-800">
-              1. Electrical Isolation
-              {iso.elecLockTagNo ? ` — Lock/Tag: ${iso.elecLockTagNo}` : ''}
+            <div className="font-bold text-slate-800 flex flex-wrap items-center gap-2">
+              <span>
+                1. Electrical Isolation
+                {iso.elecLockTagNo ? ` — Lock/Tag: ${iso.elecLockTagNo}` : ''}
+              </span>
+              {parseBreakdownTypes(iso.breakdownType).map((bt) => (
+                <span
+                  key={bt}
+                  className="bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded text-[11px] font-semibold text-blue-900"
+                >
+                  Breakdown: {bt}
+                </span>
+              ))}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {CONFINED_ELECTRICAL_ITEMS.map((item) => (

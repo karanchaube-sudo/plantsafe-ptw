@@ -17,6 +17,7 @@ import {
   CONFINED_PERMIT_DOC_META,
   CONFINED_PROCESS_ITEMS,
 } from '@/src/constants/confinedPermit';
+import { BreakdownTypeMultiSelect } from '@/src/components/BreakdownTypeMultiSelect';
 import { SignaturePadField } from '@/src/components/SignaturePadField';
 import type {
   ConfinedEntryExitRow,
@@ -87,7 +88,6 @@ export function ConfinedPermitFormSection({
   const gas = value.gasTest;
   const workers = value.workingPersons ?? ['', '', '', ''];
   const logRows = value.entryExitLog ?? [];
-  const hb = value.handBack ?? {};
 
   const updateIso = (patch: Partial<ConfinedPermitFormData['isolation']>) => {
     onChange({ ...value, isolation: { ...iso, ...patch } });
@@ -99,10 +99,6 @@ export function ConfinedPermitFormSection({
 
   const updateGas = (patch: Partial<ConfinedPermitFormData['gasTest']>) => {
     onChange({ ...value, gasTest: { ...gas, ...patch } });
-  };
-
-  const updateHb = (patch: Partial<NonNullable<ConfinedPermitFormData['handBack']>>) => {
-    onChange({ ...value, handBack: { ...hb, ...patch } });
   };
 
   const updateWorker = (idx: number, name: string) => {
@@ -240,14 +236,23 @@ export function ConfinedPermitFormSection({
               <div className="text-sm font-bold text-slate-900">
                 1. Equipment Electrically Isolated (LOTO ensured)
               </div>
-              <input
-                type="text"
-                value={iso.elecLockTagNo ?? ''}
-                onChange={(e) => updateIso({ elecLockTagNo: e.target.value })}
-                maxLength={60}
-                placeholder="LOTO Lock & Tag No."
-                className="sm:w-52 min-h-[36px] rounded-lg border border-slate-300 px-3 py-1 text-xs font-mono"
-              />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <input
+                  type="text"
+                  value={iso.elecLockTagNo ?? ''}
+                  onChange={(e) => updateIso({ elecLockTagNo: e.target.value })}
+                  maxLength={60}
+                  placeholder="LOTO Lock & Tag No."
+                  className="sm:w-48 min-h-[36px] rounded-lg border border-slate-300 px-3 py-1 text-xs font-mono"
+                />
+                <BreakdownTypeMultiSelect
+                  ariaLabel="Breakdown Type"
+                  value={iso.breakdownType ?? ''}
+                  onChange={(next) => updateIso({ breakdownType: next })}
+                  compact
+                  className="sm:w-56 w-full"
+                />
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {CONFINED_ELECTRICAL_ITEMS.map((item) => (
@@ -696,34 +701,11 @@ export function ConfinedPermitFormSection({
             </div>
           )}
 
-          {/* Hand Back / Cancellation */}
-          <div className="pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                PTW Handed Over By (optional)
-              </label>
-              <input
-                type="text"
-                value={hb.handedOverBy ?? ''}
-                onChange={(e) => updateHb({ handedOverBy: e.target.value })}
-                maxLength={80}
-                placeholder="Name handing over permit"
-                className="w-full min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                PTW Cancelled / Closed By (optional)
-              </label>
-              <input
-                type="text"
-                value={hb.cancelledBy ?? ''}
-                onChange={(e) => updateHb({ cancelledBy: e.target.value })}
-                maxLength={80}
-                placeholder="Name cancelling / closing permit"
-                className="w-full min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
-              />
-            </div>
+          {/* Closure Verification Notice */}
+          <div className="rounded-lg bg-slate-50 border border-slate-300 px-4 py-2.5 text-xs text-slate-700">
+            <strong className="text-slate-900">Closure Verification:</strong> Equipment Verification,
+            Transit LOTO, LOTO Restored / Removed &amp; Hand Back checks will be completed when
+            closing this permit (or mark <strong>No Work Done</strong> if power cannot be restored).
           </div>
 
           <div className="rounded-lg bg-slate-50 border border-slate-200 px-4 py-3 text-[11px] text-slate-600">

@@ -140,8 +140,8 @@ export function createEmptyGeneralPermitForm(): GeneralPermitFormData {
     },
     postIsolation: {
       pressedStartButton: 'NA',
-      fieldInspectionDone: 'YES',
-      readPermitFirstAid: 'YES',
+      fieldInspectionDone: 'NA',
+      readPermitFirstAid: undefined,
       transitLotoRequired: 'NO',
       transitLotoLockNo: '',
       transitLotoAppliedBy: '',

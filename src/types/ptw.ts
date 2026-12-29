@@ -44,6 +44,7 @@ export interface GeneralPermitFormData {
     normalSupply?: YesNoNa;
     backupSupply?: YesNoNa;
     electricalLockNo?: string;
+    breakdownType?: string;
     processIsolated?: YesNoNa;
     processLockNo?: string;
     redDangerTags?: YesNoNa;
@@ -86,6 +87,7 @@ export interface HeightPermitFormData {
     normalSupply?: YesNoNa;
     backupSupply?: YesNoNa;
     electricalLockNo?: string;
+    breakdownType?: string;
     processIsolated?: YesNoNa;
     processLockNo?: string;
     redDangerTags?: YesNoNa;
@@ -172,6 +174,7 @@ export interface HotPermitFormData {
     normalSupply?: YesNoNa;
     backupSupply?: YesNoNa;
     lockNo?: string;
+    breakdownType?: string;
     processIsolated?: YesNoNa;
     redDangerTags?: YesNoNa;
     adjoiningHazardous?: YesNoNa;
@@ -226,6 +229,7 @@ export interface ConfinedPermitFormData {
     elecBackupSupply?: YesNoNa;
     elecFusesPulled?: YesNoNa;
     elecLockTagNo?: string;
+    breakdownType?: string;
     mechBeltsRemoved?: YesNoNa;
     mechCouplingDisengaged?: YesNoNa;
     mechOther?: YesNoNa;

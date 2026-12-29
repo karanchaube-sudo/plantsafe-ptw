@@ -13,6 +13,7 @@ import {
   HOT_PERMIT_DOC_META,
   HOT_WHILE_FLAME_PRECAUTIONS,
 } from '@/src/constants/hotPermit';
+import { BreakdownTypeMultiSelect } from '@/src/components/BreakdownTypeMultiSelect';
 import { SignaturePadField } from '@/src/components/SignaturePadField';
 import type {
   HotPermitFormData,
@@ -80,7 +81,6 @@ export function HotPermitFormSection({
   const pf = value.preFlame ?? {};
   const ei = value.energyIsolation;
   const fs = value.foodSafety ?? {};
-  const pi = value.postIsolation ?? {};
   const workers = value.workingPersons ?? ['', '', '', ''];
   const flameTypes = value.flameTypes ?? [];
 
@@ -94,10 +94,6 @@ export function HotPermitFormSection({
 
   const updateFs = (patch: Partial<NonNullable<HotPermitFormData['foodSafety']>>) => {
     onChange({ ...value, foodSafety: { ...fs, ...patch } });
-  };
-
-  const updatePi = (patch: Partial<NonNullable<HotPermitFormData['postIsolation']>>) => {
-    onChange({ ...value, postIsolation: { ...pi, ...patch } });
   };
 
   const updateWorker = (index: number, name: string) => {
@@ -486,7 +482,13 @@ export function HotPermitFormSection({
                 onChange={(e) => updateEi({ lockNo: e.target.value })}
                 maxLength={60}
                 placeholder="Lock Number"
-                className="w-44 min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono"
+                className="w-40 min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono"
+              />
+              <BreakdownTypeMultiSelect
+                ariaLabel="Breakdown Type"
+                value={ei.breakdownType ?? ''}
+                onChange={(next) => updateEi({ breakdownType: next })}
+                className="w-56"
               />
               <YesNoNaToggle
                 label="Process Isolated"
@@ -662,132 +664,23 @@ export function HotPermitFormSection({
         </div>
       </section>
 
-      {/* Sections F & H: Transit LOTO & Hand Back */}
+      {/* Closure Verification & Mandatory Instructions */}
       <section className="bg-white border border-slate-300 rounded-xl overflow-hidden">
         <div className="bg-slate-100 border-b border-slate-200 px-5 py-3">
           <h3 className="text-sm sm:text-base font-bold text-slate-900">
-            Sections F &amp; H: Transit LOTO &amp; Hand Back (ट्रांजिट लोटो और परमिट सौंपना)
+            Closure Verification &amp; Mandatory Instructions
           </h3>
+          <p className="text-[11px] text-slate-600 mt-0.5">
+            Equipment Verification, Transit LOTO, LOTO Restored / Removed &amp; Hand Back checks
+            will be filled when closing this permit (or mark <strong>No Work Done</strong> if power cannot be restored).
+          </p>
         </div>
-        <div className="divide-y divide-slate-200">
-          <div className="p-4 sm:p-5 space-y-3 bg-slate-50/60">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div>
-                <div className="text-sm font-semibold text-slate-900">
-                  Section F: Whether Transit LOTO required?
-                </div>
-                <div className="text-[11px] text-slate-500">क्या ट्रांजिट लोटो की आवश्यकता है?</div>
-              </div>
-              <YesNoNaToggle
-                label="Transit LOTO required"
-                includeNa={false}
-                value={pi.transitLotoRequired ?? 'NO'}
-                onChange={(val) => updatePi({ transitLotoRequired: val as YesNo })}
-              />
-            </div>
-
-            {pi.transitLotoRequired === 'YES' && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                <input
-                  type="text"
-                  value={pi.transitLotoLockNo ?? ''}
-                  onChange={(e) => updatePi({ transitLotoLockNo: e.target.value })}
-                  maxLength={50}
-                  placeholder="Transit LOTO Lock No."
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
-                />
-                <input
-                  type="text"
-                  value={pi.transitLotoAppliedBy ?? ''}
-                  onChange={(e) => updatePi({ transitLotoAppliedBy: e.target.value })}
-                  maxLength={80}
-                  placeholder="Transit LOTO Applied By"
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={pi.transitLotoDateTime ?? ''}
-                  onChange={(e) => updatePi({ transitLotoDateTime: e.target.value })}
-                  maxLength={50}
-                  placeholder="Applied Date & Time"
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={pi.equipmentLotoLockNo ?? ''}
-                  onChange={(e) => updatePi({ equipmentLotoLockNo: e.target.value })}
-                  maxLength={50}
-                  placeholder="Equipment LOTO Lock No."
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono"
-                />
-                <input
-                  type="text"
-                  value={pi.equipmentLotoRemovedBy ?? ''}
-                  onChange={(e) => updatePi({ equipmentLotoRemovedBy: e.target.value })}
-                  maxLength={80}
-                  placeholder="Transit Removed / Equip LOTO By"
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={pi.equipmentLotoDateTime ?? ''}
-                  onChange={(e) => updatePi({ equipmentLotoDateTime: e.target.value })}
-                  maxLength={50}
-                  placeholder="Removed Date & Time"
-                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-3">
-            <div className="text-xs font-bold text-slate-800">
-              Section H: Hand Back (खंड एच : परमिट सौंपना)
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                <span className="text-xs font-semibold text-slate-800">LOTO Restored / Removed</span>
-                <YesNoNaToggle
-                  label="LOTO Restored / Removed"
-                  value={pi.lotoRestored ?? 'NA'}
-                  onChange={(val) => updatePi({ lotoRestored: val })}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                <span className="text-xs font-semibold text-slate-800">Critical Checks Done</span>
-                <YesNoNaToggle
-                  label="Critical Checks Done"
-                  includeNa={false}
-                  value={pi.criticalChecksDone}
-                  onChange={(val) => updatePi({ criticalChecksDone: val as YesNo })}
-                />
-              </div>
-              <input
-                type="text"
-                value={pi.handedBackBy ?? ''}
-                onChange={(e) => updatePi({ handedBackBy: e.target.value })}
-                maxLength={80}
-                placeholder="Handed back by (PTW Receiver) — optional"
-                className="min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
-              />
-              <input
-                type="text"
-                value={pi.closedBy ?? ''}
-                onChange={(e) => updatePi({ closedBy: e.target.value })}
-                maxLength={80}
-                placeholder="Received/Cancelled/Closed by (PTW Issuer) — optional"
-                className="min-h-[38px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="px-4 sm:px-5 py-3 bg-slate-50 text-[11px] text-slate-600">
-            <ul className="list-disc pl-4 space-y-0.5">
-              {HOT_MANDATORY_INSTRUCTIONS.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </div>
+        <div className="px-4 sm:px-5 py-3 bg-slate-50 text-[11px] text-slate-600">
+          <ul className="list-disc pl-4 space-y-0.5">
+            {HOT_MANDATORY_INSTRUCTIONS.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
         </div>
       </section>
     </div>
